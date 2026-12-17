@@ -1,4 +1,4 @@
-const CACHE="zav-war-shell-v7.11.0",CORE=["/","/overlay","/manifest.webmanifest","/icon.svg"];
+const CACHE="zav-war-shell-v7.12.0",CORE=["/","/overlay","/manifest.webmanifest","/icon.svg"];
 self.addEventListener("install",event=>{event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)));self.skipWaiting()});
 self.addEventListener("activate",event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key!==CACHE).map(key=>caches.delete(key)))));self.clients.claim()});
 self.addEventListener("fetch",event=>{
