@@ -1,0 +1,19 @@
+{
+  "name": "ZAV WAR V7.11 — 100 Boss TikTok Live Game",
+  "short_name": "ZAV WAR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070c0a",
+  "theme_color": "#070c0a",
+  "description": "ZAV WAR local TikTok Live 100-boss stickman game",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

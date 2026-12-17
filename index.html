@@ -1,0 +1,2122 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#070c0a">
+  <title>ZAV WAR V7.11 — Swordman Visible Fix</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <style>
+    :root{
+      --bg:#070c0a;--card:#0f1914;--line:#22382c;--text:#eaf7ef;--muted:#88a996;
+      --green:#38d97c;--gold:#f7b948;--red:#ff5263;--cyan:#47d7ff;--purple:#b678ff;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;width:100%;height:100%;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+
+    /* ============ PRE-LIVE DASHBOARD VIEW ============ */
+    #dashboardView{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);z-index:20}
+    #dashboardView.hidden{display:none}
+    .dash-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;background:#0b130f;border-bottom:1px solid var(--line);flex-wrap:wrap}
+    .dash-brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:15px;letter-spacing:.3px}
+    .dash-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+    .dash-tabs{display:flex;overflow-x:auto;background:#09100d;border-bottom:1px solid var(--line);padding:0 10px;gap:4px;flex-shrink:0}
+    .dtab{padding:10px 12px;border:none;background:none;color:var(--muted);font-size:12px;font-weight:700;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+    .dtab.active{color:var(--green);border-bottom-color:var(--green)}
+    .dash-body{flex:1;overflow-y:auto;padding:12px 14px 28px;max-width:960px;width:100%;margin:0 auto}
+    .dpanel{display:none;flex-direction:column;gap:12px}
+    .dpanel.active{display:flex}
+
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px}
+    .card h3{margin:0;font-size:12px;color:var(--green);text-transform:uppercase;letter-spacing:.5px;display:flex;align-items:center;justify-content:space-between}
+    .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+    .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    label{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:4px;min-width:0}
+    input,select,textarea{width:100%;padding:8px 10px;border-radius:8px;border:1px solid #284134;background:#080f0c;color:#fff;font-size:12px;font-family:inherit}
+    .btn{padding:9px 13px;border-radius:9px;border:1px solid #2b4738;background:#15271e;color:#fff;font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+    .btn.primary{background:#1b6e42;border-color:#34b872}
+    .btn.war{background:linear-gradient(135deg,#e63946,#f77f00);border:none;color:#fff;font-size:13px;padding:10px 16px;box-shadow:0 4px 16px rgba(230,57,70,.35)}
+    .btn.gold{background:#4f370d;border-color:#b8841f;color:#ffe2a3}
+    .btn.danger{background:#521821;border-color:#9e2a3b}
+    .btn:active{transform:scale(.97)}
+
+    .stat-mini{background:#09110d;border:1px solid #1d3026;border-radius:8px;padding:8px 10px;text-align:center}
+    .stat-mini .v{font-size:15px;font-weight:800;color:#fff}
+    .stat-mini .k{font-size:10px;color:var(--muted)}
+
+    .rule-item{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#09110d;border:1px solid #1f3328;border-radius:9px;padding:8px 10px;cursor:pointer}
+    .rule-item:hover{border-color:#34604a}
+    .rule-left{display:flex;align-items:center;gap:9px;min-width:0}
+    .rule-left img{width:30px;height:30px;object-fit:contain;flex-shrink:0}
+    .rule-title{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .rule-sub{font-size:10px;color:var(--muted)}
+    .side-tag{font-size:9px;font-weight:800;padding:2px 5px;border-radius:4px;margin-left:5px}
+    .side-PLAYER{background:#123824;color:var(--green)}
+    .side-MONSTER{background:#4a151e;color:var(--red)}
+
+    .icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;max-height:190px;overflow-y:auto;padding:6px;background:#070d0a;border-radius:8px;border:1px solid #203329}
+    .icon-pick{padding:6px 4px;border-radius:7px;border:1px solid #1b2c23;background:#0b1410;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:9.5px;text-align:center}
+    .icon-pick img{width:28px;height:28px;object-fit:contain}
+    .icon-pick span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .icon-pick.sel{border-color:var(--green);background:#163022;color:#fff;font-weight:700}
+
+    .chk-row{display:flex;gap:12px;flex-wrap:wrap}
+    .chk-label{flex-direction:row;align-items:center;gap:6px;color:#fff;font-size:12px;cursor:pointer}
+    .chk-label input{width:auto}
+    .priv-log{height:150px;overflow-y:auto;background:#070d0a;border:1px solid #203329;border-radius:8px;padding:8px;font:11px/1.45 ui-monospace,monospace}
+
+    /* ============ WAR ARENA VIEW ============ */
+    #arenaView{position:relative;width:100%;height:100dvh;overflow:hidden;background:#070c0a;user-select:none}
+    #arenaView.fever{box-shadow:inset 0 0 36px rgba(247,185,72,.45)}
+    canvas#arena{display:block;width:100%;height:100%;image-rendering:pixelated}
+
+    .hud-top{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;right:8px;display:flex;flex-direction:column;gap:5px;pointer-events:none;z-index:10}
+
+    /* RUNNING TEXT MARQUEE DI BAWAH BAR LIKE/FOLLOW/SHARE */
+    #rulesMarquee{background:rgba(8,14,11,.85);border:1px solid #1d3026;border-radius:7px;
+      height:22px;overflow:hidden;display:flex;align-items:center}
+    #rulesMarquee.hidden,#giftMarquee.hidden{display:none}
+    .marquee-track{display:inline-block;white-space:nowrap;font-size:11px;font-weight:700;color:#d6f5e3;padding-left:100%;animation:marqueeScroll 26s linear infinite}
+    #giftMarquee{background:rgba(8,14,11,.82);border:1px solid #1d3026;border-radius:7px;
+      height:26px;overflow:hidden;display:flex;align-items:center}
+    .gift-marquee-track{display:inline-flex;align-items:center;gap:14px;white-space:nowrap;font-size:11px;font-weight:700;padding-left:100%;animation:marqueeScroll 36s linear infinite}
+    .gm-item{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:rgba(16,28,22,.9);border:1px solid #264234;color:#e7f9ef}
+    .gm-item.monster{border-color:#5b232c;background:rgba(42,14,18,.9);color:#ffc4cb}
+    .gm-item img{width:17px;height:17px;object-fit:contain}
+    @keyframes marqueeScroll{0%{transform:translateX(0)}100%{transform:translateX(-100%)}}
+    .hud-row{display:flex;align-items:center;gap:7px;justify-content:space-between}
+    .boss-card{flex:1;min-width:0;background:rgba(10,18,14,.84);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+    .boss-meta{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;font-size:11px;font-weight:700}
+    .boss-lv{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+    .badge{padding:2px 6px;border-radius:5px;font-size:10px;font-weight:800;background:#1d3327;color:var(--green)}
+    .badge.ELITE{background:#3a270c;color:var(--gold)}
+    .badge.OVERLORD{background:#3c101b;color:var(--red)}
+    .boss-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff}
+    .hp-wrap{position:relative;height:14px;background:#1a0f12;border:1px solid #442029;border-radius:7px;overflow:hidden}
+    .hp-trail{position:absolute;inset:0;width:100%;background:#ff9aa4;transition:width .35s ease-out}
+    .hp-fill{position:absolute;inset:0;width:100%;background:linear-gradient(90deg,#e63946,#ff6b6b);transition:width .12s linear}
+    .hp-text{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;text-shadow:0 1px 2px #000}
+
+    .boss-skill-badges{display:flex;gap:5px;margin-top:4px;flex-wrap:wrap}
+    .bskill{font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:5px;display:none}
+    .bskill.on{display:inline-block}
+    .bskill.shield{background:#123447;color:var(--cyan);border:1px solid var(--cyan)}
+    .bskill.frenzy{background:#4a131c;color:#ff8592;border:1px solid var(--red)}
+
+    .hud-btns{display:flex;gap:5px;pointer-events:auto;flex-shrink:0}
+    .icon-btn{height:36px;min-width:34px;padding:0 8px;border-radius:9px;border:1px solid var(--line);background:rgba(14,23,19,.88);color:var(--text);font-size:12px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+    .dot{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block}
+    .dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+
+    .ms-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+    .ms-pill{background:rgba(10,18,14,.78);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font-size:10px}
+    .ms-top{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:3px;white-space:nowrap}
+    .ms-bar{height:4px;background:#17241d;border-radius:3px;overflow:hidden}
+    .ms-fill{height:100%;width:0%;transition:width .18s}
+    .ms-like .ms-fill{background:var(--red)}
+    .ms-follow .ms-fill{background:var(--cyan)}
+    .ms-share .ms-fill{background:var(--green)}
+    .ms-gift .ms-fill{background:var(--gold);width:100%}
+
+    #banner{position:absolute;top:178px;left:50%;transform:translateX(-50%) scale(.9);opacity:0;pointer-events:none;z-index:12;
+      background:rgba(16,28,22,.94);border:1px solid var(--gold);border-radius:12px;padding:7px 14px;display:flex;align-items:center;gap:9px;
+      box-shadow:0 8px 24px rgba(0,0,0,.6);transition:opacity .2s,transform .2s;max-width:90vw}
+    #banner.show{opacity:1;transform:translateX(-50%) scale(1)}
+    #banner img{width:32px;height:32px;object-fit:contain}
+    #banner .b-title{font-size:12px;font-weight:800;color:var(--gold)}
+    #banner .b-sub{font-size:11px;color:#fff}
+
+    #liveNote{position:absolute;bottom:max(54px,calc(env(safe-area-inset-bottom) + 48px));left:10px;max-width:min(350px,62vw);
+      background:rgba(10,18,14,.76);border:1px solid var(--line);border-left:3px solid var(--green);border-radius:8px;padding:5px 9px;
+      font-size:11px;line-height:1.3;pointer-events:none;z-index:8;display:none}
+    #liveNote.show{display:block}
+
+    .hud-bottom{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:8px;right:8px;display:flex;align-items:flex-end;justify-content:space-between;gap:8px;pointer-events:none;z-index:10}
+    .feed{display:flex;flex-direction:column;gap:3px;max-width:54vw;font-size:11px}
+    .feed-item{background:rgba(10,18,14,.72);border:1px solid #1e3127;padding:3px 8px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .squad-pill{background:rgba(10,18,14,.84);border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:7px;pointer-events:auto}
+    .fever-tag{display:none;color:var(--gold);font-weight:900}
+    .fever-tag.on{display:inline}
+
+    body.is-fs #dashBackBtn{opacity:.4}
+    body.is-fs #dashBackBtn:hover{opacity:1}
+
+    @media(max-width:600px){
+      .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .ms-pill{font-size:9px;padding:3px 5px}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== PRE-LIVE DASHBOARD ==================== -->
+<div id="dashboardView">
+  <div class="dash-head">
+    <div class="dash-brand">
+      <span class="dot" id="wsDotDash"></span>
+      <span>⚔️ ZAV WAR V7.3 — DASBOR PRA-LIVE</span>
+    </div>
+    <div class="dash-actions">
+      <button class="btn" id="bgmDashBtn">🎵 BGM 50%: ON</button>
+      <button class="btn" id="sfxDashBtn">🔊 SFX: ON</button>
+      <button class="btn war" id="enterArenaBtn">▶ MASUK ARENA WAR</button>
+    </div>
+  </div>
+
+  <div class="dash-tabs">
+    <button class="dtab active" data-tab="overview">🎮 RINGKASAN & LIVE</button>
+    <button class="dtab" data-tab="combat">⚔️ COMBAT & SKILL BOSS</button>
+    <button class="dtab" data-tab="milestones">🔁 MILESTONE (BERULANG)</button>
+    <button class="dtab" data-tab="gifts">🎁 SEMUA GIFT (TAP GIFT)</button>
+    <button class="dtab" data-tab="extra">📝 NOTE & AI</button>
+  </div>
+
+  <div class="dash-body">
+    <div class="dpanel active" id="dpanel-overview">
+      <div class="grid4">
+        <div class="stat-mini"><div class="v" id="dBossLv">LV 1</div><div class="k">BOSS SAAT INI</div></div>
+        <div class="stat-mini"><div class="v" id="dLikes">0</div><div class="k">TOTAL LIKE</div></div>
+        <div class="stat-mini"><div class="v" id="dFollows">0</div><div class="k">TOTAL FOLLOW</div></div>
+        <div class="stat-mini"><div class="v" id="dCoins">0</div><div class="k">TOTAL KOIN GIFT</div></div>
+      </div>
+
+      <div class="card">
+        <h3>Koneksi TikTok Live (1 View = 1 Stickman · Max 99999)</h3>
+        <div class="row" style="justify-content:space-between">
+          <span id="tkStatus" style="font-size:12px;font-weight:700">STATUS: DISCONNECTED</span>
+          <div class="row">
+            <button class="btn primary" id="tkStart">START SCAN TIKTOK</button>
+            <button class="btn danger" id="tkStop">STOP</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Simulator Test Offline (Cek Damage, Animasi, BGM & SFX)</h3>
+        <div class="grid4">
+          <button class="btn" id="simLike">❤️ Like (+25)</button>
+          <button class="btn" id="simFollow">➕ Follow (+1)</button>
+          <button class="btn" id="simShare">🔁 Share (+1)</button>
+          <button class="btn" id="simChat">💬 Komen</button>
+          <button class="btn gold" id="simRose">🌹 Rose (1)</button>
+          <button class="btn gold" id="simDoughnut">🍩 Doughnut (30)</button>
+          <button class="btn gold" id="simCorgi">🐶 Corgi (299)</button>
+          <button class="btn gold" id="simGalaxy">🌌 Galaxy (1000)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dpanel" id="dpanel-combat">
+      <div class="card">
+        <h3>Atur Level Boss (1 – 100 · Target 1-2 Jam @ 1000 Viewer)</h3>
+        <div class="row">
+          <input type="number" id="jumpLevel" min="1" max="100" value="1" style="width:100px">
+          <button class="btn primary" id="btnJump">LONCAT LEVEL</button>
+          <button class="btn" id="btnPrevLv">-1 LV</button>
+          <button class="btn" id="btnNextLv">+1 LV</button>
+          <button class="btn danger" id="btnResetWar">🔄 RESET WAR</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Pengaturan Pertarungan & Teks Running</h3>
+        <div class="grid2">
+          <label>Auto-Attack Karakter & Boss
+            <select id="cfgAutoBattle">
+              <option value="true">AKTIF (Saling Serang)</option>
+              <option value="false">PAUSED (Diam)</option>
+            </select>
+          </label>
+          <label>Teks Running Aturan (Di Atas)
+            <select id="cfgRunningText">
+              <option value="true">TAMPILKAN</option>
+              <option value="false">SEMBUNYIKAN</option>
+            </select>
+          </label>
+          <label>Darah Dasar Stickman Lv 1
+            <input type="number" id="cfgStickHp" min="30" max="5000" value="120">
+          </label>
+          <label>Interval Serangan Boss (detik)
+            <input type="number" id="cfgBossAtkSec" min="1.5" max="20" step="0.5" value="4.5">
+          </label>
+          <label>Maksimal Pasukan (Max 99999)
+            <input type="number" id="cfgMaxSquad" min="4" max="99999" value="99999">
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Skill Khusus Boss (Otomatis Tiap 20 Detik)</h3>
+        <div class="grid2">
+          <label>Status Skill Boss
+            <select id="bsEnabled">
+              <option value="true">AKTIF</option>
+              <option value="false">NONAKTIF</option>
+            </select>
+          </label>
+          <label>Interval Skill (detik)
+            <input type="number" id="bsInterval" min="5" max="120" value="20">
+          </label>
+          <label>Durasi Kebal / Atk Speed (detik)
+            <input type="number" id="bsDuration" min="2" max="30" value="6">
+          </label>
+          <label>Heal (% Max HP Boss)
+            <input type="number" id="bsHealPct" min="1" max="50" value="8">
+          </label>
+        </div>
+        <div class="chk-row">
+          <label class="chk-label"><input type="checkbox" id="bsHeal" checked> 💚 Healing</label>
+          <label class="chk-label"><input type="checkbox" id="bsAtkSpeed" checked> ⚡ Attack Speed x2.5</label>
+          <label class="chk-label"><input type="checkbox" id="bsInvuln" checked> 🛡️ Kebal (Invulnerable)</label>
+        </div>
+        <button class="btn primary" id="btnSaveCombat">💾 SIMPAN PENGATURAN COMBAT & SKILL</button>
+      </div>
+    </div>
+
+    <div class="dpanel" id="dpanel-milestones">
+      <div class="card">
+        <h3>❤️ Like Milestone <span style="font-size:10px;color:var(--gold)">BERULANG TERUS</span></h3>
+        <div class="grid2">
+          <label>Target per Siklus <input type="number" id="msLikeTarget" min="1"></label>
+          <label>Damage per Like <input type="number" id="msLikeDmg" min="0"></label>
+          <label>Bonus Damage Siklus <input type="number" id="msLikeBonus" min="0"></label>
+          <label>Aksi Reward
+            <select id="msLikeAction">
+              <option value="FEVER_MODE">Fever Damage x2</option>
+              <option value="SPAWN_SQUAD">Spawn Pasukan</option>
+              <option value="EQUIP_WEAPON">Upgrade Senjata</option>
+              <option value="METEOR_STRIKE">Hujan Meteor</option>
+              <option value="LASER_BEAM">Laser Beam</option>
+            </select>
+          </label>
+          <label>Senjata Reward
+            <select id="msLikeWeapon">
+              <option value="pistol">Pistol</option><option value="smg">SMG</option>
+              <option value="shotgun">Shotgun</option><option value="assault_rifle">Assault Rifle</option>
+              <option value="minigun">Minigun</option><option value="rocket">Rocket</option>
+            </select>
+          </label>
+          <label>Jumlah Spawn <input type="number" id="msLikeSpawn" min="1" max="20"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>➕ Follow Milestone <span style="font-size:10px;color:var(--gold)">BERULANG TERUS</span></h3>
+        <div class="grid2">
+          <label>Target per Siklus <input type="number" id="msFollowTarget" min="1"></label>
+          <label>Damage per Follow <input type="number" id="msFollowDmg" min="0"></label>
+          <label>Bonus Damage Siklus <input type="number" id="msFollowBonus" min="0"></label>
+          <label>Aksi Reward
+            <select id="msFollowAction">
+              <option value="SPAWN_SQUAD">Spawn Pasukan</option>
+              <option value="EQUIP_WEAPON">Upgrade Senjata</option>
+              <option value="FEVER_MODE">Fever Damage x2</option>
+              <option value="METEOR_STRIKE">Hujan Meteor</option>
+              <option value="LASER_BEAM">Laser Beam</option>
+            </select>
+          </label>
+          <label>Senjata Reward
+            <select id="msFollowWeapon">
+              <option value="pistol">Pistol</option><option value="smg">SMG</option>
+              <option value="shotgun">Shotgun</option><option value="assault_rifle">Assault Rifle</option>
+              <option value="minigun">Minigun</option><option value="rocket">Rocket</option>
+            </select>
+          </label>
+          <label>Jumlah Spawn <input type="number" id="msFollowSpawn" min="1" max="20"></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>🔁 Share Milestone <span style="font-size:10px;color:var(--gold)">BERULANG TERUS</span></h3>
+        <div class="grid2">
+          <label>Target per Siklus <input type="number" id="msShareTarget" min="1"></label>
+          <label>Damage per Share <input type="number" id="msShareDmg" min="0"></label>
+          <label>Bonus Damage Siklus <input type="number" id="msShareBonus" min="0"></label>
+          <label>Aksi Reward
+            <select id="msShareAction">
+              <option value="LASER_BEAM">Laser Beam</option>
+              <option value="METEOR_STRIKE">Hujan Meteor</option>
+              <option value="SPAWN_SQUAD">Spawn Pasukan</option>
+              <option value="EQUIP_WEAPON">Upgrade Senjata</option>
+              <option value="FEVER_MODE">Fever Damage x2</option>
+            </select>
+          </label>
+          <label>Senjata Reward
+            <select id="msShareWeapon">
+              <option value="pistol">Pistol</option><option value="smg">SMG</option>
+              <option value="shotgun">Shotgun</option><option value="assault_rifle">Assault Rifle</option>
+              <option value="minigun">Minigun</option><option value="laser_cannon">Laser Cannon</option>
+            </select>
+          </label>
+          <label>Jumlah Spawn <input type="number" id="msShareSpawn" min="1" max="20"></label>
+        </div>
+      </div>
+
+      <button class="btn primary" id="btnSaveMilestones">💾 SIMPAN PENGATURAN MILESTONE</button>
+    </div>
+
+    <div class="dpanel" id="dpanel-gifts">
+      <div class="card">
+        <h3>1. Pencet Gift yang Mau Diatur (38 Gift Sudah Siap!)</h3>
+        <div class="icon-grid" id="giftIconGrid"></div>
+      </div>
+
+      <div class="card">
+        <h3>2. Atur Efek Gift: <span id="selectedGiftTitle" style="color:var(--gold)">Rose</span></h3>
+        <div class="grid2">
+          <label>Support Pihak
+            <select id="grSide">
+              <option value="PLAYER">🛡️ SUPPORT PLAYER (Bantu Stickman)</option>
+              <option value="MONSTER">👹 SUPPORT MONSTER (Buff/Heal Boss)</option>
+            </select>
+          </label>
+          <label>Efek / Aksi
+            <select id="grAction"></select>
+          </label>
+          <label>Senjata (Jika Support Player)
+            <select id="grWeapon">
+              <option value="pistol">Pistol</option><option value="smg">SMG</option>
+              <option value="shotgun">Shotgun</option><option value="assault_rifle">Assault Rifle</option>
+              <option value="sniper">Sniper</option><option value="minigun">Minigun</option>
+              <option value="rocket">Rocket Launcher</option><option value="laser_cannon">Laser Cannon</option>
+              <option value="sword">Cyber Sword</option>
+            </select>
+          </label>
+          <label id="grValLabel">Damage / Nilai Heal
+            <input type="number" id="grDamage" value="500" min="10">
+          </label>
+          <label>Jumlah Spawn / Durasi (detik)
+            <input type="number" id="grSpawn" value="2" min="1" max="30">
+          </label>
+          <label>Aturan Match (Otomatis Terisi)
+            <select id="grMatchType">
+              <option value="name">Berdasarkan Gift Terpilih</option>
+              <option value="minCoins">Berdasarkan Minimal Koin</option>
+            </select>
+          </label>
+        </div>
+        <div class="grid2">
+          <label>Target Nama / Min Koin <input id="grMatchValue" value="rose"></label>
+          <label>Label Teks Banner <input id="grLabel" value="Rose Squad"></label>
+        </div>
+        <button class="btn primary" id="btnAddRule">💾 SIMPAN RULE GIFT INI</button>
+      </div>
+
+      <div class="card">
+        <h3>Daftar Gift Rules Aktif (Klik untuk Edit)</h3>
+        <div id="rulesList" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+
+    <div class="dpanel" id="dpanel-extra">
+      <div class="card">
+        <h3>Live Note di Layar Arena</h3>
+        <textarea id="noteInput" rows="2"></textarea>
+        <div class="row">
+          <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="noteVisible" style="width:auto"> Tampilkan di Arena</label>
+          <button class="btn primary" id="btnSaveNote">SIMPAN NOTE</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Private Terminal Chat (Gemini)</h3>
+        <div class="priv-log" id="privLog"></div>
+        <div class="row">
+          <input id="privInput" placeholder="Ketik pesan ke AI..." style="flex:1">
+          <button class="btn primary" id="privSend">KIRIM</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== WAR ARENA VIEW ==================== -->
+<div id="arenaView">
+  <canvas id="arena"></canvas>
+
+  <div class="hud-top">
+    <div class="hud-row">
+      <div class="boss-card">
+        <div class="boss-meta">
+          <div class="boss-lv">
+            <span id="bossLvText">LV 1/100</span>
+            <span class="badge" id="bossTier">BOSS</span>
+          </div>
+          <span class="boss-name" id="bossName">TOXIC DEMON SLIME</span>
+        </div>
+        <div class="hp-wrap">
+          <div class="hp-trail" id="hpTrail"></div>
+          <div class="hp-fill" id="hpFill"></div>
+          <div class="hp-text" id="hpText">5000 / 5000</div>
+        </div>
+        <div class="boss-skill-badges">
+          <span class="bskill shield" id="badgeShield">🛡️ KEBAL</span>
+          <span class="bskill frenzy" id="badgeFrenzy">⚡ ATK SPEED x2.5</span>
+        </div>
+      </div>
+      <div class="hud-btns">
+        <button class="icon-btn" id="bgmBtn" title="Musik 50%">🎵</button>
+        <button class="icon-btn" id="sfxBtn" title="Suara SFX">🔊</button>
+        <button class="icon-btn" id="fsBtn" title="Fullscreen">⛶</button>
+        <button class="icon-btn" id="dashBackBtn"><span class="dot" id="wsDot"></span> DASBOR</button>
+      </div>
+    </div>
+
+    <div class="ms-strip">
+      <div class="ms-pill ms-like">
+        <div class="ms-top"><span>❤️ <span id="msLikeCyc">#0</span></span><span id="msLikeTxt">0/100</span></div>
+        <div class="ms-bar"><div class="ms-fill" id="msLikeBar"></div></div>
+      </div>
+      <div class="ms-pill ms-follow">
+        <div class="ms-top"><span>➕ <span id="msFollowCyc">#0</span></span><span id="msFollowTxt">0/1</span></div>
+        <div class="ms-bar"><div class="ms-fill" id="msFollowBar"></div></div>
+      </div>
+      <div class="ms-pill ms-share">
+        <div class="ms-top"><span>🔁 <span id="msShareCyc">#0</span></span><span id="msShareTxt">0/1</span></div>
+        <div class="ms-bar"><div class="ms-fill" id="msShareBar"></div></div>
+      </div>
+      <div class="ms-pill ms-gift">
+        <div class="ms-top"><span>🎁 KOIN</span><span id="msGiftTxt">0</span></div>
+        <div class="ms-bar"><div class="ms-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="rulesMarquee"><div class="marquee-track" id="marqueeText">MEMUAT ATURAN GAME...</div></div>
+    <div id="giftMarquee"><div class="gift-marquee-track" id="giftMarqueeTrack"></div></div>
+  </div>
+
+  <div id="banner">
+    <img id="bannerImg" src="/assets/gifts/rose.webp" alt="">
+    <div>
+      <div class="b-title" id="bannerTitle">GIFT TRIGGER!</div>
+      <div class="b-sub" id="bannerSub">Viewer mengirim Rose!</div>
+    </div>
+  </div>
+
+  <div id="liveNote"></div>
+
+  <div class="hud-bottom">
+    <div class="feed" id="feed"></div>
+    <div class="squad-pill">
+      <span class="fever-tag" id="feverTag">🔥 FEVER x2</span>
+      <span>👥 <span id="viewerCount">0</span></span>
+      <span>🔫 <span id="squadCount">1</span>/99999</span>
+      <span>⚔️ <span id="defeatedCount">0</span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ================= WEB AUDIO SFX + 20% BGM ENGINE =================
+const AudioSys = {
+  sfxEnabled: true,
+  bgmEnabled: true,
+  ctx: null,
+  bgmGain: null,
+  bgmTimer: null,
+  bgmStep: 0,
+  lastShootAt: 0,
+  unlock() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        this.ctx = new AC();
+        this.bgmGain = this.ctx.createGain();
+        this.bgmGain.gain.value = 0.50; // 50% music volume!
+        this.bgmGain.connect(this.ctx.destination);
+      }
+    }
+    if (this.ctx && this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+    if (this.bgmEnabled && !this.bgmTimer) this.startBgm();
+  },
+  startBgm() {
+    if (this.bgmTimer) return;
+    // Energetic procedural retro battle loop (low CPU, 20% volume)
+    const bass = [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8];
+    const lead = [440, 0, 523.2, 587.3, 659.2, 587.3, 523.2, 392.0];
+    this.bgmTimer = setInterval(() => {
+      if (!this.bgmEnabled || !this.ctx || this.ctx.state !== "running") return;
+      const t = this.ctx.currentTime;
+      const idx = this.bgmStep % bass.length;
+      this.bgmStep++;
+
+      const bOsc = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      bOsc.type = "triangle";
+      bOsc.frequency.setValueAtTime(bass[idx], t);
+      bGain.gain.setValueAtTime(0.11, t);
+      bGain.gain.exponentialRampToValueAtTime(0.005, t + 0.18);
+      bOsc.connect(bGain);
+      bGain.connect(this.bgmGain);
+      bOsc.start(t);
+      bOsc.stop(t + 0.19);
+
+      if (lead[idx] > 0) {
+        const lOsc = this.ctx.createOscillator();
+        const lGain = this.ctx.createGain();
+        lOsc.type = "square";
+        lOsc.frequency.setValueAtTime(lead[idx], t);
+        lGain.gain.setValueAtTime(0.04, t);
+        lGain.gain.exponentialRampToValueAtTime(0.002, t + 0.14);
+        lOsc.connect(lGain);
+        lGain.connect(this.bgmGain);
+        lOsc.start(t);
+        lOsc.stop(t + 0.15);
+      }
+    }, 210);
+  },
+  tone(freq, endFreq, dur, type = "square", vol = 0.08) {
+    if (!this.sfxEnabled) return;
+    this.unlock();
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + dur);
+    gain.gain.setValueAtTime(vol, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start(t);
+    osc.stop(t + dur);
+  },
+  shoot(w) {
+    const now = performance.now();
+    if (now - this.lastShootAt < 100) return;
+    this.lastShootAt = now;
+    if (w === "laser_cannon") this.tone(920, 220, 0.11, "sawtooth", 0.06);
+    else if (w === "rocket") this.tone(240, 70, 0.16, "sawtooth", 0.08);
+    else if (w === "shotgun") this.tone(190, 55, 0.10, "triangle", 0.08);
+    else if (w === "sniper") this.tone(680, 120, 0.12, "square", 0.07);
+    else if (w === "sword") {
+      // Crisp swordman slash whoosh + metallic ring
+      this.tone(860, 240, 0.09, "triangle", 0.07);
+      this.tone(1280, 460, 0.06, "sine", 0.04);
+    }
+    else this.tone(420, 140, 0.06, "square", 0.04);
+  },
+  bossAttack() {
+    // Heavy monster sword slash/cleave (no projectile)
+    this.tone(220, 48, 0.24, "sawtooth", 0.12);
+    setTimeout(() => this.tone(360, 95, 0.14, "triangle", 0.08), 35);
+  },
+  upgrade() {
+    this.tone(523, 659, 0.08, "triangle", 0.08);
+    setTimeout(() => this.tone(784, 1046, 0.14, "sine", 0.09), 70);
+  },
+  bossSkill() { this.tone(260, 520, 0.25, "sawtooth", 0.10); },
+  death() { this.tone(300, 65, 0.22, "triangle", 0.08); },
+  milestone() {
+    this.tone(523, 659, 0.10, "triangle", 0.08);
+    setTimeout(() => this.tone(659, 880, 0.14, "triangle", 0.08), 80);
+  },
+  gift(big = false) {
+    this.tone(big ? 180 : 660, big ? 45 : 990, big ? 0.35 : 0.15, big ? "sawtooth" : "sine", big ? 0.12 : 0.08);
+  },
+  victory() {
+    [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, f * 1.04, 0.15, "triangle", 0.09), i * 90));
+  }
+};
+window.addEventListener("pointerdown", () => AudioSys.unlock(), { passive: true });
+function toggleSfx() {
+  AudioSys.sfxEnabled = !AudioSys.sfxEnabled;
+  $("sfxBtn").textContent = AudioSys.sfxEnabled ? "🔊" : "🔇";
+  $("sfxDashBtn").textContent = AudioSys.sfxEnabled ? "🔊 SFX: ON" : "🔇 SFX: OFF";
+}
+function toggleBgm() {
+  AudioSys.bgmEnabled = !AudioSys.bgmEnabled;
+  if (AudioSys.bgmGain) AudioSys.bgmGain.gain.value = AudioSys.bgmEnabled ? 0.50 : 0.0;
+  $("bgmBtn").textContent = AudioSys.bgmEnabled ? "🎵" : "🚫";
+  $("bgmDashBtn").textContent = AudioSys.bgmEnabled ? "🎵 BGM 50%: ON" : "🚫 BGM: OFF";
+}
+$("sfxBtn").onclick = toggleSfx;
+$("sfxDashBtn").onclick = toggleSfx;
+$("bgmBtn").onclick = toggleBgm;
+$("bgmDashBtn").onclick = toggleBgm;
+
+// ================= 5-LEVEL STAGE BACKGROUNDS =================
+const STAGE_THEMES = [
+  { name: "TOXIC FOREST",    pattern: "forest",  top: "#091b12", bot: "#050b08", grid: "rgba(56,217,124,0.15)",  ground: "#183a27", accent: "#38d97c", shape: "rgba(56,217,124,0.10)" },
+  { name: "VOLCANIC EMBER",  pattern: "volcano", top: "#260b0e", bot: "#0d0405", grid: "rgba(255,82,99,0.16)",   ground: "#47171b", accent: "#ff6b3d", shape: "rgba(255,95,55,0.11)" },
+  { name: "FROZEN TUNDRA",   pattern: "ice",     top: "#0a1c2b", bot: "#040b12", grid: "rgba(71,215,255,0.16)",  ground: "#173c54", accent: "#6be5ff", shape: "rgba(120,225,255,0.10)" },
+  { name: "CYBER GRID",      pattern: "cyber",   top: "#0c1d21", bot: "#05090c", grid: "rgba(0,245,212,0.18)",   ground: "#154047", accent: "#00f5d4", shape: "rgba(0,245,212,0.11)" },
+  { name: "VOID ABYSS",      pattern: "void",    top: "#1b0c2b", bot: "#07030e", grid: "rgba(182,120,255,0.17)", ground: "#331652", accent: "#c77dff", shape: "rgba(182,120,255,0.11)" },
+  { name: "SOLAR CITADEL",   pattern: "solar",   top: "#261b07", bot: "#0d0903", grid: "rgba(247,185,72,0.17)",  ground: "#4d360d", accent: "#f7b948", shape: "rgba(247,185,72,0.11)" }
+];
+
+// ================= WEAPONS & BOSS SPECS =================
+const WEAPONS = {
+  pistol:        { name: "Pistol",        col: 0, row: 2,  fireMs: 750,  dmg: 14,  bullets: 1, spread: 0.03, color: "#ffe066", speed: 12, size: 4 },
+  smg:           { name: "SMG",           col: 1, row: 5,  fireMs: 320,  dmg: 12,  bullets: 1, spread: 0.08, color: "#72efdd", speed: 14, size: 4 },
+  shotgun:       { name: "Shotgun",       col: 2, row: 7,  fireMs: 900,  dmg: 16,  bullets: 4, spread: 0.22, color: "#ff9f1c", speed: 12, size: 5 },
+  assault_rifle: { name: "Assault Rifle", col: 3, row: 9,  fireMs: 360,  dmg: 22,  bullets: 2, spread: 0.06, color: "#4cc9f0", speed: 15, size: 4 },
+  sniper:        { name: "Sniper",        col: 2, row: 11, fireMs: 1150, dmg: 95,  bullets: 1, spread: 0.01, color: "#ff4d6d", speed: 22, size: 6 },
+  minigun:       { name: "Minigun",       col: 2, row: 13, fireMs: 180,  dmg: 18,  bullets: 1, spread: 0.12, color: "#ffd166", speed: 15, size: 4 },
+  rocket:        { name: "Rocket",        col: 0, row: 15, fireMs: 1200, dmg: 140, bullets: 1, spread: 0.04, color: "#ff5400", speed: 10, size: 8, explosive: true },
+  laser_cannon:  { name: "Laser Cannon",  col: 4, row: 15, fireMs: 650,  dmg: 110, bullets: 1, spread: 0.02, color: "#b5179e", speed: 20, size: 7, laser: true },
+  sword:         { name: "Cyber Sword",   col: 3, row: 0,  fireMs: 420,  dmg: 38,  bullets: 1, spread: 0.05, color: "#38d97c", speed: 16, size: 6, melee: true }
+};
+
+const BOSS_SPECS = {
+  slime: { w: 192, h: 108, idle: { row: 0, frames: 6 }, atk: { row: 1, frames: 15 }, hit: { row: 2, frames: 5 }, death: { row: 3, frames: 22 }, flip: true },
+  mino:  { w: 288, h: 160, idle: { row: 0, frames: 16 }, atk: { row: 2, frames: 16 }, hit: { row: 0, frames: 8 }, death: { row: 2, frames: 16 }, flip: true },
+  frost: { w: 192, h: 128, idle: { row: 0, frames: 6 }, atk: { row: 2, frames: 14 }, hit: { row: 3, frames: 7 }, death: { row: 4, frames: 16 }, flip: true },
+  golem: { w: 100, h: 100, idle: { row: 0, frames: 4 }, atk: { row: 2, frames: 9 }, hit: { row: 4, frames: 7 }, death: { row: 7, frames: 10 }, flip: true }
+};
+
+const PLAYER_ACTIONS = [
+  ["SPAWN_SOLDIER", "Spawn Stickman"],
+  ["EQUIP_WEAPON", "Upgrade Senjata Squad"],
+  ["HEAL_SQUAD", "Heal Semua Stickman"],
+  ["METEOR_STRIKE", "Hujan Meteor"],
+  ["LASER_BEAM", "Laser Beam Raksasa"],
+  ["FEVER_MODE", "Fever Damage x2"],
+  ["NUKE_BOSS", "Orbital Nuke Boss"]
+];
+const MONSTER_ACTIONS = [
+  ["BOSS_HEAL", "Heal HP Boss"],
+  ["BOSS_SHIELD", "Boss Kebal (Shield)"],
+  ["BOSS_FRENZY", "Boss Attack Speed x2.5"],
+  ["BOSS_SMITE", "Boss Serang Squad"]
+];
+
+function syncActionOptions(side, currentVal) {
+  const sel = $("grAction");
+  const list = side === "MONSTER" ? MONSTER_ACTIONS : PLAYER_ACTIONS;
+  sel.innerHTML = list.map(([v, t]) => `<option value="${v}">${t}</option>`).join("");
+  if (currentVal && list.some(([v]) => v === currentVal)) sel.value = currentVal;
+  $("grValLabel").textContent = side === "MONSTER" ? "Nilai Heal / Damage" : "Damage ke Boss";
+}
+$("grSide").onchange = () => syncActionOptions($("grSide").value);
+syncActionOptions("PLAYER", "SPAWN_SOLDIER");
+
+const imgs = {};
+const giftImgCache = {};
+for (const [k, src] of Object.entries({
+  stickman: "/assets/stickman_sheet.png?v=7.11.0",
+  weapons: "/assets/weapons.png",
+  bullet: "/assets/bullet.png",
+  laser: "/assets/laser_sheet.png",
+  slime: "/assets/boss_slime.png",
+  mino: "/assets/boss_mino.png",
+  frost: "/assets/boss_frost.png",
+  golem: "/assets/boss_golem.png"
+})) {
+  const im = new Image();
+  im.src = src;
+  imgs[k] = im;
+}
+function getGiftImg(icon) {
+  if (!icon) return null;
+  if (!giftImgCache[icon]) {
+    const im = new Image();
+    im.src = `/assets/gifts/${icon}`;
+    giftImgCache[icon] = im;
+  }
+  return giftImgCache[icon];
+}
+
+// ================= GAME STATE =================
+let warState = {
+  boss: { level: 1, name: "TOXIC DEMON SLIME", tier: "BOSS", spriteKey: "slime", hue: 90, scale: 1, hp: 5000, maxHp: 5000, attackDmg: 25, stickmanHp: 120, stickmanDmgMult: 1, invulnerableUntil: 0, frenzyUntil: 0 },
+  viewers: 0, likes: 0, follows: 0, shares: 0, giftCoins: 0, bossesDefeated: 0,
+  milestoneProgress: { like: 0, follow: 0, share: 0 },
+  milestoneCycles: { like: 0, follow: 0, share: 0 }
+};
+let warConfig = {
+  autoBattle: true, showRunningText: true, bossAttackSec: 4.5, stickmanBaseHp: 120,
+  bossSkills: { enabled: true, intervalSec: 20, durationSec: 6, healPercent: 8, skills: ["HEAL", "ATK_SPEED", "INVULNERABLE"] },
+  squad: { maxActive: 99999 },
+  milestones: { like: { target: 100 }, follow: { target: 1 }, share: { target: 1 } },
+  giftRules: []
+};
+let giftIcons = [];
+let selectedGiftIcon = "rose.webp";
+let pendingDamageToServer = 0;
+
+const squad = [];
+const bullets = [];
+const bossProjectiles = [];
+const floatTexts = [];
+const particles = [];
+const meteors = [];
+const rings = [];
+const flyingGifts = [];
+const dyingSoldiers = [];
+const slashArcs = [];
+let laserFlash = 0;
+let nukeFlash = 0;
+let bossHealFlash = 0;
+let shake = 0;
+let feverUntil = 0;
+let bossAnim = { mode: "idle", frame: 0, tick: 0, hitFlash: 0 };
+let lastBossAtkAt = Date.now();
+let lastRespawnCheck = 0;
+let lastStaySpawnAt = Date.now();
+let totalSpawnedCount = 0;
+let lastSeenLevel = 1;
+let arenaLevelAnim = { timer: 0, max: 75, level: 1, stageChanged: false, stageName: "", color: "#f7b948" };
+let bossEnterAnim = { timer: 0, max: 45, landed: false };
+let bgCache = { canvas: null, key: "" };
+const stageMotes = Array.from({ length: 14 }, (_, i) => ({
+  x: (i * 0.073) % 1, y: (i * 0.137) % 1, r: 1.5 + (i % 3), sp: 0.0008 + (i % 4) * 0.00035
+}));
+
+function triggerLevelUpFX(newLevel, prevLevel) {
+  const prevTheme = Math.floor((Math.max(1, prevLevel || 1) - 1) / 5) % STAGE_THEMES.length;
+  const nextThemeIdx = Math.floor((Math.max(1, newLevel) - 1) / 5) % STAGE_THEMES.length;
+  const theme = STAGE_THEMES[nextThemeIdx];
+  const stageChanged = prevTheme !== nextThemeIdx;
+  arenaLevelAnim = {
+    timer: 75, max: 75, level: newLevel,
+    stageChanged, stageName: theme.name, color: theme.accent
+  };
+  bossEnterAnim = { timer: 45, max: 45, landed: false };
+  const bPos = getBossScreenPos();
+  spawnRing(bPos.x, bPos.y, theme.accent, 150);
+  spawnRing(W * 0.5, H * 0.5, "#f7b948", 220);
+  for (let i = 0; i < 22; i++) {
+    const ang = (Math.PI * 2 * i) / 22;
+    const spd = 2.5 + Math.random() * 5.5;
+    particles.push({
+      x: bPos.x, y: bPos.y,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.2,
+      life: 32 + Math.random() * 18,
+      color: i % 2 === 0 ? theme.accent : "#ffe066",
+      size: 3 + Math.random() * 3
+    });
+  }
+  shake = Math.max(shake, 11);
+}
+
+function getArenaBgCanvas(themeIdx, theme) {
+  const key = `${W}x${H}:${isPortrait ? 1 : 0}:${themeIdx}`;
+  if (bgCache.canvas && bgCache.key === key) return bgCache.canvas;
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, W);
+  c.height = Math.max(1, H);
+  const g = c.getContext("2d");
+
+  const grad = g.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, theme.top);
+  grad.addColorStop(1, theme.bot);
+  g.fillStyle = grad;
+  g.fillRect(0, 0, W, H);
+
+  const horizonY = isPortrait ? H * 0.46 : H * 0.80;
+  const bPos = getBossScreenPos();
+
+  g.save();
+  if (theme.pattern === "forest") {
+    g.fillStyle = theme.shape;
+    for (let x = -20; x < W + 40; x += 56) {
+      const hTree = 48 + ((x * 17) % 52);
+      g.beginPath();
+      g.moveTo(x, horizonY);
+      g.lineTo(x + 28, horizonY - hTree);
+      g.lineTo(x + 56, horizonY);
+      g.closePath();
+      g.fill();
+    }
+    g.strokeStyle = theme.grid;
+    for (let i = 0; i < 5; i++) {
+      g.beginPath();
+      g.arc(W * (0.15 + i * 0.18), horizonY * (0.35 + (i % 2) * 0.2), 18 + i * 6, 0, Math.PI * 2);
+      g.stroke();
+    }
+  } else if (theme.pattern === "volcano") {
+    g.fillStyle = theme.shape;
+    for (let x = 0; x < W + 80; x += 90) {
+      const pk = 65 + ((x * 13) % 55);
+      g.beginPath();
+      g.moveTo(x - 30, horizonY);
+      g.lineTo(x + 25, horizonY - pk);
+      g.lineTo(x + 80, horizonY);
+      g.closePath();
+      g.fill();
+    }
+    g.strokeStyle = "rgba(255,107,61,0.22)";
+    g.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      const lx = W * (0.1 + i * 0.16);
+      g.beginPath();
+      g.moveTo(lx, horizonY + 8);
+      g.lineTo(lx - 18, horizonY + (H - horizonY) * 0.45);
+      g.lineTo(lx + 14, H);
+      g.stroke();
+    }
+  } else if (theme.pattern === "ice") {
+    g.fillStyle = theme.shape;
+    for (let x = 10; x < W; x += 72) {
+      const ih = 50 + ((x * 23) % 60);
+      g.beginPath();
+      g.moveTo(x, horizonY);
+      g.lineTo(x + 14, horizonY - ih);
+      g.lineTo(x + 30, horizonY);
+      g.closePath();
+      g.fill();
+    }
+    g.strokeStyle = theme.grid;
+    for (let i = 0; i < 4; i++) {
+      const cx = W * (0.18 + i * 0.22), cy = horizonY * 0.42 + (i % 2) * 28, r = 22;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k;
+        const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        k === 0 ? g.moveTo(px, py) : g.lineTo(px, py);
+      }
+      g.closePath();
+      g.stroke();
+    }
+  } else if (theme.pattern === "cyber") {
+    g.strokeStyle = theme.grid;
+    g.lineWidth = 1.5;
+    for (let i = 0; i < 4; i++) {
+      const cx = W * (0.2 + i * 0.2), cy = horizonY * 0.48, sz = 28 + (i % 2) * 14;
+      g.beginPath();
+      g.moveTo(cx, cy - sz); g.lineTo(cx + sz, cy); g.lineTo(cx, cy + sz); g.lineTo(cx - sz, cy);
+      g.closePath();
+      g.stroke();
+    }
+    g.fillStyle = theme.shape;
+    for (let x = 24; x < W; x += 64) {
+      g.fillRect(x, horizonY - 38 - ((x * 7) % 45), 14, 38 + ((x * 7) % 45));
+    }
+  } else if (theme.pattern === "void") {
+    g.strokeStyle = theme.grid;
+    g.lineWidth = 1.5;
+    for (let r = 45; r <= 165; r += 30) {
+      g.beginPath();
+      g.arc(bPos.x, bPos.y, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.fillStyle = theme.shape;
+    for (let i = 0; i < 5; i++) {
+      const mx = W * (0.12 + i * 0.19), my = horizonY * 0.35 + (i % 2) * 22;
+      g.fillRect(mx - 8, my - 26, 16, 52);
+    }
+  } else {
+    g.fillStyle = theme.shape;
+    for (let x = 20; x < W; x += 88) {
+      g.fillRect(x, horizonY - 78, 16, 78);
+      g.fillRect(x - 4, horizonY - 84, 24, 8);
+    }
+    g.strokeStyle = theme.grid;
+    for (let k = 0; k < 12; k++) {
+      const a = (Math.PI * 2 * k) / 12;
+      g.beginPath();
+      g.moveTo(bPos.x + Math.cos(a) * 36, bPos.y + Math.sin(a) * 36);
+      g.lineTo(bPos.x + Math.cos(a) * 130, bPos.y + Math.sin(a) * 130);
+      g.stroke();
+    }
+  }
+
+  g.fillStyle = theme.ground;
+  if (isPortrait) {
+    g.fillRect(0, H * 0.46, W, 3);
+    g.fillRect(0, H * 0.84, W, 3);
+  } else {
+    g.fillRect(0, H * 0.80, W, 4);
+  }
+  g.strokeStyle = theme.grid;
+  g.lineWidth = 1;
+  for (let gx = 0; gx < W; gx += 48) {
+    g.beginPath();
+    g.moveTo(gx, horizonY);
+    g.lineTo(gx + (gx - W * 0.5) * 0.25, H);
+    g.stroke();
+  }
+  for (let gy = horizonY + 26; gy < H; gy += 28) {
+    g.beginPath();
+    g.moveTo(0, gy);
+    g.lineTo(W, gy);
+    g.stroke();
+  }
+
+  g.fillStyle = "rgba(0,0,0,0.38)";
+  g.fillRect(10, H - 24, 162, 18);
+  g.fillStyle = theme.accent;
+  g.font = "bold 10px system-ui,sans-serif";
+  g.textAlign = "left";
+  g.fillText(`STAGE: ${theme.name}`, 16, H - 11);
+  g.restore();
+
+  bgCache = { canvas: c, key };
+  return c;
+}
+
+function fmt(n) {
+  n = Number(n || 0);
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+  if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+  return String(Math.round(n));
+}
+function niceGiftName(filename) {
+  return String(filename || "rose.webp").replace(/\.webp$/i, "").replace(/[-_]+/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+}
+function addFeed(text) {
+  const box = $("feed");
+  const el = document.createElement("div");
+  el.className = "feed-item";
+  el.textContent = text;
+  box.appendChild(el);
+  while (box.children.length > 3) box.removeChild(box.firstChild);
+  setTimeout(() => el.remove(), 7000);
+}
+let bannerTimer;
+function showBanner(title, sub, icon) {
+  $("bannerTitle").textContent = title;
+  $("bannerSub").textContent = sub;
+  $("bannerImg").src = icon ? `/assets/gifts/${icon}` : "/assets/gifts/star.webp";
+  $("banner").classList.add("show");
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => $("banner").classList.remove("show"), 3200);
+}
+
+function getScaledStickHp(hpBonus = 0) {
+  const base = Number(warState.boss?.stickmanHp || warConfig?.stickmanBaseHp || 120);
+  return base + hpBonus;
+}
+
+function getViewerSpawnChance(viewerIndex) {
+  if (viewerIndex <= 50) return 1.0;
+  return Math.max(0.01, 0.40 - (viewerIndex - 51) * 0.01);
+}
+
+const recentViewers = [];
+const MAX_STICKMAN_LV = 10;
+function upgradeRandomStickman() {
+  if (!squad.length) return;
+  const candidates = squad.filter(s => (s.lv || 1) < MAX_STICKMAN_LV);
+  if (!candidates.length) {
+    const pick = squad[Math.floor(Math.random() * squad.length)];
+    pick.hp = pick.maxHp;
+    const tp = getSoldierScreenPos(pick);
+    spawnDamageText(tp.x, tp.y - 30, "✨ MAX LV 10!", "#ffd166", false);
+    return;
+  }
+  const target = candidates[Math.floor(Math.random() * candidates.length)];
+  target.lv = Math.min(MAX_STICKMAN_LV, (target.lv || 1) + 1);
+  target.maxHp = Math.round(target.maxHp * 1.30);
+  target.hp = target.maxHp;
+  target.upgradeFlash = 45;
+  const tp = getSoldierScreenPos(target);
+  spawnRing(tp.x, tp.y, "#ffd166", 75);
+  spawnParticles(tp.x, tp.y - 10, "#ffd166", 8);
+  spawnDamageText(tp.x, tp.y - 34, `⬆️ UPGRADE LV ${target.lv}!`, "#ffd166", true);
+  AudioSys.upgrade();
+  addFeed(`⬆️ ${target.name} naik ke LV ${target.lv}!`);
+}
+
+function spawnSoldier(name, weapon = "pistol", durationSec = 90, hpBonus = 0) {
+  const maxS = Math.min(99999, warConfig?.squad?.maxActive || 99999);
+  const maxHp = getScaledStickHp(hpBonus);
+  const existing = squad.find(s => s.name === name);
+  if (existing) {
+    if (weapon !== "pistol") existing.weapon = weapon;
+    existing.maxHp = Math.max(existing.maxHp, maxHp);
+    existing.hp = existing.maxHp;
+    existing.expireAt = Date.now() + durationSec * 1000;
+    return;
+  }
+
+  const isBootBot = (name === "ZAV_BOT" || name === "ZAV_SWORD") && squad.length < 2;
+  if (!isBootBot) {
+    totalSpawnedCount++;
+    // Karakter ke 11-15, 21-25, 31-35, dst.: TIDAK munculin karakter baru, tapi UPGRADE acak!
+    if (totalSpawnedCount >= 11 && ((totalSpawnedCount - 1) % 10) < 5) {
+      upgradeRandomStickman();
+      return;
+    }
+  }
+
+  if (squad.length >= maxS) squad.shift();
+  squad.push({
+    name: String(name || "viewer").slice(0, 14),
+    weapon: WEAPONS[weapon] ? weapon : "pistol",
+    lv: 1,
+    upgradeFlash: 0,
+    runProg: 0,
+    hp: maxHp, maxHp,
+    slot: Math.random(), lane: Math.random(),
+    frame: Math.floor(Math.random() * 8),
+    shootTick: 0, hitFlash: 0, lastShot: 0,
+    expireAt: Date.now() + durationSec * 1000
+  });
+  $("squadCount").textContent = squad.length;
+}
+spawnSoldier("ZAV_BOT", "pistol", 999999);
+spawnSoldier("ZAV_SWORD", "sword", 999999);
+
+function spawnDamageText(x, y, text, color = "#ffffff", big = false) {
+  if (floatTexts.length >= 24) floatTexts.shift();
+  floatTexts.push({ x: x + (Math.random() - 0.5) * 32, y: y + (Math.random() - 0.5) * 18, text, color, vy: -1.15, alpha: 1, big });
+}
+function spawnParticles(x, y, color, count = 5) {
+  for (let i = 0; i < count; i++) {
+    if (particles.length >= 34) particles.shift();
+    particles.push({ x, y, vx: (Math.random() - 0.5) * 5.5, vy: (Math.random() - 0.8) * 5.5, life: 16, color });
+  }
+}
+function spawnRing(x, y, color = "#ffd166", maxR = 90) {
+  if (rings.length >= 8) rings.shift();
+  rings.push({ x, y, r: 10, maxR, color, alpha: 1 });
+}
+
+function triggerEffect(action, weapon, count, durationSec, dmg, username, icon, label) {
+  const dur = Number(durationSec || 45);
+  const bPos = getBossScreenPos();
+  if (icon) {
+    const im = getGiftImg(icon);
+    if (im) flyingGifts.push({ img: im, x: W * 0.25, y: H * 0.72, tx: bPos.x, ty: bPos.y, prog: 0 });
+  }
+
+  if (action === "SPAWN_SOLDIER" || action === "SPAWN_SQUAD") {
+    const n = Math.max(1, Math.min(15, Number(count || 1)));
+    for (let i = 0; i < n; i++) spawnSoldier(i === 0 ? username : `${username}#${i+1}`, weapon, dur, 40);
+    AudioSys.gift(false);
+    spawnRing(bPos.x, bPos.y, "#38d97c", 70);
+  } else if (action === "EQUIP_WEAPON") {
+    spawnSoldier(username, weapon, dur, 60);
+    squad.forEach(s => { if (WEAPONS[weapon] && s.weapon !== "sword") s.weapon = weapon; });
+    AudioSys.milestone();
+    spawnDamageText(W * 0.3, H * 0.6, `WEAPON: ${WEAPONS[weapon]?.name || weapon}!`, "#47d7ff", true);
+  } else if (action === "HEAL_SQUAD") {
+    squad.forEach(s => { s.hp = s.maxHp; });
+    AudioSys.milestone();
+    spawnDamageText(W * 0.3, H * 0.6, "💚 SQUAD FULL HEAL!", "#38d97c", true);
+  } else if (action === "FEVER_MODE") {
+    feverUntil = Math.max(feverUntil, Date.now() + dur * 1000);
+    spawnSoldier(username, weapon, dur, 50);
+    AudioSys.milestone();
+  } else if (action === "METEOR_STRIKE" || action === "NUKE_BOSS") {
+    spawnSoldier(username, weapon, dur, 100);
+    const mCount = action === "NUKE_BOSS" ? 8 : 4;
+    for (let i = 0; i < mCount; i++) meteors.push({ prog: -i * 0.14, big: action === "NUKE_BOSS" });
+    if (action === "NUKE_BOSS") nukeFlash = 16;
+    spawnRing(bPos.x, bPos.y, "#ff5400", action === "NUKE_BOSS" ? 160 : 95);
+    shake = action === "NUKE_BOSS" ? 15 : 8;
+    AudioSys.gift(true);
+  } else if (action === "LASER_BEAM") {
+    spawnSoldier(username, weapon, dur, 60);
+    laserFlash = 26;
+    spawnRing(bPos.x, bPos.y, "#47d7ff", 110);
+    shake = 7;
+    AudioSys.shoot("laser_cannon");
+  }
+
+  bossAnim.hitFlash = 8;
+  if (dmg > 0) {
+    spawnDamageText(bPos.x, bPos.y - 30, "-" + fmt(dmg), dmg >= 500 ? "#ffd166" : "#ffffff", dmg >= 500);
+    spawnParticles(bPos.x, bPos.y, "#ffbe0b", dmg >= 1000 ? 10 : 5);
+  }
+  if (label) addFeed(`${username}: ${label} (-${fmt(dmg)})`);
+  if (icon) showBanner(label || "GIFT EVENT!", `@${username} (-${fmt(dmg)} HP)`, icon);
+}
+
+// ================= CANVAS & LOOP =================
+const canvas = $("arena");
+const ctx = canvas.getContext("2d");
+let W = 360, H = 640, isPortrait = true;
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  isPortrait = H >= W;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function getBossScreenPos() {
+  if (isPortrait) return { x: W * 0.5, y: H * 0.36 };
+  return { x: W * 0.72, y: H * 0.55 };
+}
+function getSoldierScreenPos(s) {
+  if (s.weapon === "sword") {
+    const b = getBossScreenPos();
+    if (isPortrait) return { x: b.x + (s.slot - 0.5) * Math.min(W * 0.46, 130), y: b.y + 66 + s.lane * 24 };
+    return { x: b.x - 78 - s.lane * 28, y: b.y - 34 + s.slot * 76 };
+  }
+  if (isPortrait) return { x: W * (0.10 + s.slot * 0.80), y: H * (0.68 + s.lane * 0.14) };
+  return { x: W * (0.07 + s.lane * 0.28), y: H * (0.36 + s.slot * 0.44) };
+}
+
+setInterval(() => {
+  if (pendingDamageToServer > 0 && ws && ws.readyState === 1) {
+    const amt = Math.round(pendingDamageToServer);
+    pendingDamageToServer = 0;
+    ws.send(JSON.stringify({ type: "client-damage", damage: amt }));
+  }
+}, 350);
+
+let lastFrame = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (ts - lastFrame < 24) return;
+  lastFrame = ts;
+
+  const now = Date.now();
+  const isFever = now < feverUntil;
+  const autoOn = warConfig.autoBattle !== false;
+  const isBossShield = now < (warState.boss.invulnerableUntil || 0);
+  const isBossFrenzy = now < (warState.boss.frenzyUntil || 0);
+  const dmgMult = warState.boss.stickmanDmgMult || 1;
+
+  $("feverTag").classList.toggle("on", isFever);
+  $("arenaView").classList.toggle("fever", isFever);
+  $("badgeShield").classList.toggle("on", isBossShield);
+  $("badgeFrenzy").classList.toggle("on", isBossFrenzy);
+  if (isBossShield) $("badgeShield").textContent = `🛡️ KEBAL ${Math.ceil((warState.boss.invulnerableUntil - now) / 1000)}s`;
+  if (isBossFrenzy) $("badgeFrenzy").textContent = `⚡ ATK SPEED ${Math.ceil((warState.boss.frenzyUntil - now) / 1000)}s`;
+
+  // Permanent stickmen: only die when HP <= 0!
+  if (now - lastRespawnCheck >= 1500) {
+    lastRespawnCheck = now;
+    const maxS = Math.min(99999, warConfig?.squad?.maxActive || 99999);
+    const actualViewers = Math.max(1, Math.min(999999, Number(warState.viewers) || 1));
+    const standbyTarget = Math.min(50, actualViewers, maxS);
+
+    if (squad.length === 0) {
+      spawnSoldier("ZAV_BOT", "pistol", 999999);
+      spawnSoldier("ZAV_SWORD", "sword", 999999);
+    } else if (!squad.some(s => s.weapon === "sword") && squad.length < maxS) {
+      spawnSoldier(`SW_${Math.floor((now / 1000) % 100000)}`, "sword", 999999);
+    } else if (autoOn && squad.length < standbyTarget) {
+      // 1-50 viewers: 100% standby respawn!
+      const need = Math.min(2, standbyTarget - squad.length);
+      for (let k = 0; k < need; k++) {
+        const pick = recentViewers.length ? recentViewers[Math.floor(Math.random() * recentViewers.length)] : `SQUAD_${squad.length + 1}`;
+        spawnSoldier(squad.some(s => s.name === pick) ? `SQUAD_${squad.length + 1}` : pick, "pistol");
+      }
+    } else if (autoOn && actualViewers > 50 && squad.length < Math.min(actualViewers * 2, maxS)) {
+      // 51+ viewers: probabilistic respawn based on actual viewer count (51 -> 40%, 52 -> 39%, ...)
+      const slotIdx = Math.max(51, squad.length + 1);
+      if (Math.random() < getViewerSpawnChance(slotIdx)) {
+        const pick = recentViewers.length ? recentViewers[Math.floor(Math.random() * recentViewers.length)] : `VIEW_${slotIdx}`;
+        spawnSoldier(squad.some(s => s.name === pick) ? `VIEW_${slotIdx}` : pick, "pistol");
+        spawnSoldier(`SW_${totalSpawnedCount + 1}`, "sword");
+      }
+    }
+  }
+
+  // Setiap 10 detik saat ada player yg stay: munculkan Pistol + Swordman
+  if (autoOn && now - lastStaySpawnAt >= 10000) {
+    lastStaySpawnAt = now;
+    const actualV = Math.max(0, Number(warState.viewers) || 0);
+    if (actualV > 0 && squad.length < Math.min(99999, warConfig?.squad?.maxActive || 99999)) {
+      if (Math.random() < getViewerSpawnChance(actualV)) {
+        const tag = Math.floor((now / 1000) % 100000);
+        spawnSoldier(`STAY_${tag}`, "pistol");
+        spawnSoldier(`SW_${tag}`, "sword");
+      }
+    }
+  }
+  $("squadCount").textContent = squad.length;
+
+  const themeIdx = Math.floor((Math.max(1, warState.boss.level) - 1) / 5) % STAGE_THEMES.length;
+  const theme = STAGE_THEMES[themeIdx];
+  ctx.drawImage(getArenaBgCanvas(themeIdx, theme), 0, 0);
+
+  ctx.fillStyle = theme.accent;
+  ctx.globalAlpha = 0.25;
+  for (const mt of stageMotes) {
+    mt.y -= mt.sp;
+    if (mt.y < 0) mt.y = 1;
+    ctx.beginPath();
+    ctx.arc(mt.x * W, mt.y * H, mt.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+
+  ctx.save();
+  if (shake > 0) {
+    ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+    shake *= 0.85;
+    if (shake < 0.5) shake = 0;
+  }
+
+  const bPos = getBossScreenPos();
+
+  const baseAtkMs = (Number(warConfig.bossAttackSec) || 4.5) * 1000;
+  const atkMs = isBossFrenzy ? baseAtkMs * 0.4 : baseAtkMs;
+  if (autoOn && squad.length > 0 && now - lastBossAtkAt >= atkMs) {
+    lastBossAtkAt = now;
+    bossAnim.mode = "atk";
+    bossAnim.frame = 0;
+    AudioSys.bossAttack();
+    const bDmg = warState.boss.attackDmg || 25;
+    const targets = [...squad].sort(() => Math.random() - 0.5).slice(0, isBossFrenzy ? 4 : 3);
+    for (const victim of targets) {
+      const tp = getSoldierScreenPos(victim);
+      victim.hp -= bDmg;
+      victim.hitFlash = 8;
+      spawnDamageText(tp.x, tp.y - 20, "-" + fmt(bDmg), "#ff5263", false);
+      if (victim.hp <= 0) {
+        AudioSys.death();
+        if (dyingSoldiers.length < 25) {
+          dyingSoldiers.push({ x: tp.x, y: tp.y, isSword: victim.weapon === "sword", frame: 0, tick: 0 });
+        }
+        spawnDamageText(tp.x, tp.y - 36, "💀 KO!", "#ff5263", true);
+        addFeed(`💀 ${victim.name} tumbang diserang Boss!`);
+        const idx = squad.indexOf(victim);
+        if (idx >= 0) squad.splice(idx, 1);
+        lastRespawnCheck = now;
+      }
+    }
+  }
+
+  const b = warState.boss;
+  const spec = BOSS_SPECS[b.spriteKey] || BOSS_SPECS.slime;
+  const bImg = imgs[b.spriteKey];
+  bossAnim.tick++;
+  if (bossAnim.tick % 4 === 0) {
+    const modeSpec = spec[bossAnim.mode] || spec.idle;
+    bossAnim.frame = (bossAnim.frame + 1) % modeSpec.frames;
+    if (bossAnim.mode !== "idle" && bossAnim.frame === 0) bossAnim.mode = "idle";
+  }
+  if (bossAnim.hitFlash > 0) bossAnim.hitFlash--;
+  if (bossHealFlash > 0) bossHealFlash--;
+
+  if (bImg && bImg.complete) {
+    const modeSpec = spec[bossAnim.mode] || spec.idle;
+    const sx = (bossAnim.frame % modeSpec.frames) * spec.w;
+    const sy = modeSpec.row * spec.h;
+    const baseSize = isPortrait ? Math.min(W * 0.78, 310) : Math.min(H * 0.68, 340);
+    const drawW = baseSize * (b.scale || 1);
+    const drawH = drawW * (spec.h / spec.w);
+
+    let entScaleX = 1, entScaleY = 1, entOffY = 0, entAlpha = 1;
+    if (bossEnterAnim.timer > 0) {
+      bossEnterAnim.timer--;
+      const p = 1 - bossEnterAnim.timer / bossEnterAnim.max;
+      if (p < 0.55) {
+        const k = p / 0.55;
+        entOffY = -120 * (1 - k * k);
+        entScaleX = 0.7 + 0.3 * k;
+        entScaleY = 1.25 - 0.25 * k;
+        entAlpha = 0.35 + 0.65 * k;
+      } else {
+        if (!bossEnterAnim.landed) {
+          bossEnterAnim.landed = true;
+          spawnRing(bPos.x, bPos.y + drawH * 0.3, theme.accent, 95);
+          shake = Math.max(shake, 8);
+        }
+        const k = (p - 0.55) / 0.45;
+        const bounce = Math.sin(k * Math.PI) * 0.14;
+        entScaleX = 1 + bounce;
+        entScaleY = 1 - bounce * 0.8;
+      }
+    }
+
+    ctx.save();
+    ctx.globalAlpha = entAlpha;
+    ctx.translate(bPos.x, bPos.y + entOffY);
+    ctx.scale(entScaleX, entScaleY);
+    if (spec.flip && !isPortrait) ctx.scale(-1, 1);
+    let filt = `hue-rotate(${b.hue || 0}deg)`;
+    if (bossAnim.hitFlash > 0) filt += " brightness(2.2)";
+    if (bossHealFlash > 0) filt += " drop-shadow(0 0 14px #38d97c)";
+    if (isBossFrenzy) filt += " drop-shadow(0 0 14px #ff5263)";
+    ctx.filter = filt;
+    ctx.drawImage(bImg, sx, sy, spec.w, spec.h, -drawW / 2, -drawH / 2, drawW, drawH);
+    ctx.restore();
+
+    if (isBossShield) {
+      ctx.save();
+      ctx.strokeStyle = "#47d7ff";
+      ctx.fillStyle = "rgba(71, 215, 255, 0.14)";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(bPos.x, bPos.y, drawW * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // All up to 99999 stickmen deal real damage; render up to 110 visible on potato-phone canvas!
+  const stImg = imgs.stickman;
+  const wpImg = imgs.weapons;
+  const renderStep = squad.length > 110 ? Math.ceil(squad.length / 110) : 1;
+
+  for (let idx = 0; idx < squad.length; idx++) {
+    const s = squad[idx];
+    const isSword = s.weapon === "sword";
+    const basePos = getSoldierScreenPos(s);
+    if (s.runProg < 1) s.runProg = Math.min(1, s.runProg + (isSword ? 0.025 : 0.045));
+    let pos = basePos;
+    if (s.runProg < 1) {
+      if (isSword) {
+        const sx = isPortrait ? W * (0.15 + s.slot * 0.7) : W * 0.08;
+        const sy = isPortrait ? H * 0.78 : H * (0.4 + s.slot * 0.4);
+        pos = { x: sx + (basePos.x - sx) * s.runProg, y: sy + (basePos.y - sy) * s.runProg };
+      } else {
+        pos = { x: basePos.x - (1 - s.runProg) * 85, y: basePos.y };
+      }
+    }
+    const wDef = WEAPONS[s.weapon] || WEAPONS.pistol;
+    const fireInt = isFever ? wDef.fireMs * 0.5 : wDef.fireMs;
+
+    if (autoOn && s.runProg >= 1 && now - s.lastShot >= fireInt) {
+      s.lastShot = now;
+      s.shootTick = isSword ? 14 : 6;
+      const lvMult = 1 + ((s.lv || 1) - 1) * 0.35;
+      const shotDmg = Math.round(wDef.dmg * dmgMult * lvMult * (isFever ? 2 : 1));
+      if (isSword) {
+        // Swordman attacks melee directly at the Boss (no flying bullet!)
+        if (idx % renderStep === 0) {
+          AudioSys.shoot("sword");
+          if (slashArcs.length < 20) {
+            slashArcs.push({
+              x: bPos.x + (Math.random() - 0.5) * 44,
+              y: bPos.y + (Math.random() - 0.5) * 44,
+              ang: Math.atan2(bPos.y - pos.y, bPos.x - pos.x),
+              life: 10
+            });
+          }
+        }
+        if (isBossShield) {
+          if (idx % renderStep === 0 && floatTexts.length < 18) spawnDamageText(bPos.x, bPos.y - 12, "BLOCKED!", "#47d7ff", false);
+        } else {
+          pendingDamageToServer += shotDmg;
+          warState.boss.hp = Math.max(0, warState.boss.hp - shotDmg);
+          updateBossHUD();
+          bossAnim.hitFlash = 3;
+          if (idx % renderStep === 0 && floatTexts.length < 18) spawnDamageText(bPos.x + (Math.random()-0.5)*36, bPos.y - 14, "-" + fmt(shotDmg), "#38d97c", false);
+        }
+      } else if (idx % renderStep === 0 && bullets.length < 60) {
+        AudioSys.shoot(s.weapon);
+        const angle = Math.atan2(bPos.y - pos.y, bPos.x - pos.x);
+        const a = angle + (Math.random() - 0.5) * wDef.spread;
+        bullets.push({
+          x: pos.x, y: pos.y - 10,
+          vx: Math.cos(a) * wDef.speed, vy: Math.sin(a) * wDef.speed,
+          color: wDef.color, size: wDef.size,
+          dmg: shotDmg * wDef.bullets,
+          explosive: !!wDef.explosive
+        });
+      } else {
+        // Off-render squad members still contribute real damage directly!
+        if (!isBossShield) {
+          pendingDamageToServer += shotDmg * wDef.bullets;
+          warState.boss.hp = Math.max(0, warState.boss.hp - shotDmg * wDef.bullets);
+        }
+      }
+    }
+
+    if (idx % renderStep !== 0) continue;
+    if (s.shootTick > 0) s.shootTick--;
+    if (s.hitFlash > 0) s.hitFlash--;
+    if (s.upgradeFlash > 0) s.upgradeFlash--;
+    if (bossAnim.tick % 4 === 0) s.frame = (s.frame + 1) % 8;
+
+    if (stImg && stImg.complete) {
+      const isSword = s.weapon === "sword";
+      let row, maxF;
+      if (s.runProg < 1) {
+        row = isSword ? 7 : 2; maxF = 8;
+      } else if (s.hitFlash > 0) {
+        row = isSword ? 8 : 3; maxF = 4;
+      } else if (s.shootTick > 0) {
+        row = isSword ? 6 : 1; maxF = isSword ? 11 : 2;
+      } else {
+        row = isSword ? 5 : 0; maxF = 8;
+      }
+      const fIdx = s.frame % maxF;
+      const sz = squad.length > 60 ? 38 : (isPortrait ? 48 : 54);
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+      if (s.upgradeFlash > 0) {
+        const pulse = 1 + Math.sin(s.upgradeFlash * 0.4) * 0.14;
+        ctx.scale(pulse, pulse);
+        ctx.filter = "drop-shadow(0 0 8px #ffd166) brightness(1.3)";
+      } else if (s.hitFlash > 0) {
+        ctx.filter = "brightness(1.8) sepia(1) hue-rotate(-50deg)";
+      }
+      ctx.drawImage(stImg, fIdx * 96, row * 96, 96, 96, -sz / 2, -sz / 2, sz, sz);
+      if (!isSword && wpImg && wpImg.complete) {
+        ctx.drawImage(wpImg, wDef.col * 48, wDef.row * 24, 48, 24, 2, -8, 26, 13);
+      }
+      ctx.restore();
+    }
+    if ((s.lv || 1) > 1 && squad.length <= 60) {
+      ctx.fillStyle = "#ffd166";
+      ctx.font = "bold 9px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`LV${s.lv}`, pos.x, pos.y - 31);
+    }
+
+    const hpPct = Math.max(0, Math.min(1, s.hp / Math.max(1, s.maxHp)));
+    if (hpPct < 1 || squad.length <= 45) {
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(pos.x - 14, pos.y - 28, 28, 4);
+      ctx.fillStyle = hpPct > 0.4 ? "#38d97c" : "#ff5263";
+      ctx.fillRect(pos.x - 14, pos.y - 28, 28 * hpPct, 4);
+    }
+    if (squad.length <= 45) {
+      ctx.fillStyle = "rgba(255,255,255,0.86)";
+      ctx.font = "bold 9px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(s.name, pos.x, pos.y + 26);
+    }
+  }
+
+  for (let i = dyingSoldiers.length - 1; i >= 0; i--) {
+    const ds = dyingSoldiers[i];
+    ds.tick++;
+    if (ds.tick % 3 === 0) ds.frame++;
+    if (ds.frame >= 10) { dyingSoldiers.splice(i, 1); continue; }
+    if (stImg && stImg.complete) {
+      const row = ds.isSword ? 9 : 4;
+      const sz = isPortrait ? 48 : 54;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.25, 1 - ds.frame / 11);
+      ctx.drawImage(stImg, ds.frame * 96, row * 96, 96, 96, ds.x - sz / 2, ds.y - sz / 2, sz, sz);
+      ctx.restore();
+    }
+  }
+
+  for (let i = slashArcs.length - 1; i >= 0; i--) {
+    const sa = slashArcs[i];
+    sa.life--;
+    if (sa.life <= 0) { slashArcs.splice(i, 1); continue; }
+    ctx.save();
+    ctx.translate(sa.x, sa.y);
+    ctx.rotate(sa.ang);
+    ctx.globalAlpha = sa.life / 10;
+    ctx.strokeStyle = "#38d97c";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22 + (10 - sa.life) * 1.5, -1.0, 1.0);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let i = bullets.length - 1; i >= 0; i--) {
+    const bl = bullets[i];
+    bl.x += bl.vx;
+    bl.y += bl.vy;
+    if (bl.slash) {
+      ctx.save();
+      ctx.translate(bl.x, bl.y);
+      ctx.rotate(bl.angle || 0);
+      ctx.strokeStyle = bl.color;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, -0.9, 0.9);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = bl.color;
+      ctx.beginPath();
+      ctx.arc(bl.x, bl.y, bl.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const dx = bl.x - bPos.x, dy = bl.y - bPos.y;
+    if (dx * dx + dy * dy < 52 * 52) {
+      if (isBossShield) {
+        spawnDamageText(bl.x, bl.y - 10, "BLOCKED!", "#47d7ff", false);
+        spawnParticles(bl.x, bl.y, "#47d7ff", 2);
+      } else {
+        pendingDamageToServer += bl.dmg;
+        warState.boss.hp = Math.max(0, warState.boss.hp - bl.dmg);
+        updateBossHUD();
+        bossAnim.hitFlash = 3;
+        if (floatTexts.length < 18) spawnDamageText(bl.x, bl.y - 10, "-" + fmt(bl.dmg), "#ffffff", false);
+        spawnParticles(bl.x, bl.y, bl.color, bl.explosive ? 5 : 2);
+      }
+      bullets.splice(i, 1);
+    } else if (bl.x < -20 || bl.x > W + 20 || bl.y < -20 || bl.y > H + 20) {
+      bullets.splice(i, 1);
+    }
+  }
+
+
+
+  for (let i = flyingGifts.length - 1; i >= 0; i--) {
+    const fg = flyingGifts[i];
+    fg.prog += 0.035;
+    const gx = fg.x + (fg.tx - fg.x) * fg.prog;
+    const gy = fg.y + (fg.ty - fg.y) * fg.prog - Math.sin(fg.prog * Math.PI) * 70;
+    if (fg.img.complete) ctx.drawImage(fg.img, gx - 20, gy - 20, 40, 40);
+    if (fg.prog >= 1) flyingGifts.splice(i, 1);
+  }
+
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const rg = rings[i];
+    rg.r += (rg.maxR - rg.r) * 0.14;
+    rg.alpha -= 0.04;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, rg.alpha);
+    ctx.strokeStyle = rg.color;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    if (rg.alpha <= 0) rings.splice(i, 1);
+  }
+
+  for (let i = meteors.length - 1; i >= 0; i--) {
+    const m = meteors[i];
+    m.prog += 0.06;
+    if (m.prog < 0) continue;
+    const mx = bPos.x + (m.prog - 1) * 120;
+    const my = bPos.y * m.prog;
+    ctx.fillStyle = m.big ? "#ff5400" : "#ffbe0b";
+    ctx.beginPath();
+    ctx.arc(mx, my, m.big ? 16 : 10, 0, Math.PI * 2);
+    ctx.fill();
+    if (m.prog >= 1) {
+      spawnParticles(bPos.x, bPos.y, "#ff5400", 8);
+      meteors.splice(i, 1);
+    }
+  }
+
+  if (laserFlash > 0) {
+    laserFlash--;
+    ctx.save();
+    ctx.strokeStyle = "#47d7ff";
+    ctx.lineWidth = laserFlash * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(isPortrait ? W * 0.5 : 40, isPortrait ? H * 0.8 : H * 0.56);
+    ctx.lineTo(bPos.x, bPos.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (nukeFlash > 0) {
+    nukeFlash--;
+    ctx.fillStyle = `rgba(255,245,210,${nukeFlash / 28})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (arenaLevelAnim.timer > 0) {
+    arenaLevelAnim.timer--;
+    const p = 1 - arenaLevelAnim.timer / arenaLevelAnim.max;
+    const alpha = Math.max(0, 1 - p);
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.22;
+    ctx.fillStyle = arenaLevelAnim.color;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = alpha * 0.45;
+    const beamW = 90 * (1 - p * 0.5);
+    ctx.fillRect(bPos.x - beamW / 2, 0, beamW, H);
+    ctx.globalAlpha = Math.min(1, alpha * 1.6);
+    ctx.textAlign = "center";
+    ctx.font = "900 24px system-ui,sans-serif";
+    ctx.strokeStyle = "#000";
+    ctx.lineWidth = 4;
+    const msg = arenaLevelAnim.stageChanged
+      ? `STAGE BARU: ${arenaLevelAnim.stageName}!`
+      : `LEVEL UP! BOSS LV ${arenaLevelAnim.level}`;
+    const ty = H * 0.28 - p * 26;
+    ctx.strokeText(msg, W * 0.5, ty);
+    ctx.fillStyle = arenaLevelAnim.stageChanged ? arenaLevelAnim.color : "#ffe066";
+    ctx.fillText(msg, W * 0.5, ty);
+    ctx.restore();
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.life--;
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 4, 4);
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  for (let i = floatTexts.length - 1; i >= 0; i--) {
+    const ft = floatTexts[i];
+    ft.y += ft.vy;
+    ft.alpha -= 0.028;
+    ctx.globalAlpha = Math.max(0, ft.alpha);
+    ctx.font = ft.big ? "900 17px sans-serif" : "bold 12px sans-serif";
+    ctx.fillStyle = ft.color;
+    ctx.textAlign = "center";
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.globalAlpha = 1;
+    if (ft.alpha <= 0) floatTexts.splice(i, 1);
+  }
+
+  ctx.restore();
+}
+requestAnimationFrame(loop);
+
+function updateBossHUD() {
+  const b = warState.boss;
+  $("bossLvText").textContent = `LV ${b.level}/100`;
+  $("bossTier").textContent = b.tier || "BOSS";
+  $("bossTier").className = "badge " + (b.tier || "BOSS");
+  $("bossName").textContent = b.name;
+  $("dBossLv").textContent = `LV ${b.level}`;
+  const pct = Math.max(0, Math.min(100, (b.hp / Math.max(1, b.maxHp)) * 100));
+  $("hpFill").style.width = pct + "%";
+  $("hpTrail").style.width = pct + "%";
+  $("hpText").textContent = `${fmt(b.hp)} / ${fmt(b.maxHp)}`;
+}
+
+function updateStatsHUD() {
+  $("viewerCount").textContent = fmt(warState.viewers);
+  $("defeatedCount").textContent = fmt(warState.bossesDefeated);
+  $("msGiftTxt").textContent = fmt(warState.giftCoins);
+  $("dLikes").textContent = fmt(warState.likes);
+  $("dFollows").textContent = fmt(warState.follows);
+  $("dCoins").textContent = fmt(warState.giftCoins);
+
+  const mp = warState.milestoneProgress || { like: 0, follow: 0, share: 0 };
+  const cyc = warState.milestoneCycles || { like: 0, follow: 0, share: 0 };
+  const mc = warConfig.milestones || { like: { target: 100 }, follow: { target: 1 }, share: { target: 1 } };
+
+  const lt = Math.max(1, mc.like?.target || 100);
+  $("msLikeCyc").textContent = `#${cyc.like || 0}`;
+  $("msLikeTxt").textContent = `${mp.like || 0}/${lt}`;
+  $("msLikeBar").style.width = Math.min(100, ((mp.like || 0) / lt) * 100) + "%";
+
+  const ft = Math.max(1, mc.follow?.target || 1);
+  $("msFollowCyc").textContent = `#${cyc.follow || 0}`;
+  $("msFollowTxt").textContent = `${mp.follow || 0}/${ft}`;
+  $("msFollowBar").style.width = Math.min(100, ((mp.follow || 0) / ft) * 100) + "%";
+
+  const st = Math.max(1, mc.share?.target || 1);
+  $("msShareCyc").textContent = `#${cyc.share || 0}`;
+  $("msShareTxt").textContent = `${mp.share || 0}/${st}`;
+  $("msShareBar").style.width = Math.min(100, ((mp.share || 0) / st) * 100) + "%";
+}
+
+function updateRunningText() {
+  const hide = warConfig.showRunningText === false;
+  $("rulesMarquee").classList.toggle("hidden", hide);
+  $("giftMarquee").classList.toggle("hidden", hide);
+  const mc = warConfig.milestones || {};
+  const parts = ["👁️ 1 MATA = PISTOL + SWORDMAN (10s Stay)", "⬆️ URUTAN 11-15, 21-25... = UPGRADE ACAK (MAX LV 10)"];
+  if (mc.like) parts.push(`❤️ ${mc.like.target} LIKE = ${mc.like.label || mc.like.action} (+${fmt(mc.like.bonusDamage)} DMG)`);
+  if (mc.follow) parts.push(`➕ ${mc.follow.target} FOLLOW = ${mc.follow.label || mc.follow.action} (+${fmt(mc.follow.bonusDamage)} DMG)`);
+  if (mc.share) parts.push(`🔁 ${mc.share.target} SHARE = ${mc.share.label || mc.share.action} (+${fmt(mc.share.bonusDamage)} DMG)`);
+  $("marqueeText").textContent = parts.join("   •   ");
+
+  const activeGifts = (warConfig.giftRules || []).filter(r => r.enabled !== false && r.matchType === "name");
+  const track = $("giftMarqueeTrack");
+  track.innerHTML = "";
+  activeGifts.forEach(r => {
+    const item = document.createElement("span");
+    item.className = "gm-item" + (r.side === "MONSTER" ? " monster" : "");
+    const iconFile = r.icon || "rose.webp";
+    const gName = niceGiftName(r.matchValue);
+    const dmgInfo = Number(r.damage) > 0 ? ` (${fmt(r.damage)})` : "";
+    item.innerHTML = `<img src="/assets/gifts/${iconFile}" alt=""><span>${r.side === "MONSTER" ? "👹" : "⚔️"} ${gName}: ${r.label}${dmgInfo}</span>`;
+    track.appendChild(item);
+  });
+  track.style.animationDuration = `${Math.max(20, activeGifts.length * 2.5)}s`;
+}
+
+function applyNote(n) {
+  const el = $("liveNote");
+  el.textContent = n?.text || "";
+  el.classList.toggle("show", n?.visible !== false && !!n?.text);
+  $("noteInput").value = n?.text || "";
+  $("noteVisible").checked = n?.visible !== false;
+}
+
+// ================= WEBSOCKET =================
+let ws;
+function connectWS() {
+  ws = new WebSocket(`${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}`);
+  ws.onopen = () => { $("wsDot").classList.add("on"); $("wsDotDash").classList.add("on"); };
+  ws.onclose = () => {
+    $("wsDot").classList.remove("on");
+    $("wsDotDash").classList.remove("on");
+    setTimeout(connectWS, 2000);
+  };
+  ws.onmessage = e => {
+    let m;
+    try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === "war-init") {
+      warState = m.state;
+      lastSeenLevel = Number(warState.boss?.level || 1);
+      warConfig = m.config;
+      updateBossHUD();
+      updateStatsHUD();
+      if (warState.note) applyNote(warState.note);
+      populateConfigUI();
+      updateRunningText();
+    } else if (m.type === "viewer") {
+      if (m.viewer?.username) {
+        if (!recentViewers.includes(m.viewer.username)) {
+          recentViewers.push(m.viewer.username);
+          if (recentViewers.length > 200) recentViewers.shift();
+        }
+        const vTotal = Math.max(1, Number(warState.viewers) || squad.length + 1);
+        if (Math.random() < getViewerSpawnChance(vTotal)) {
+          spawnSoldier(m.viewer.username, "pistol");
+          spawnSoldier(`${m.viewer.username}_SW`, "sword");
+        }
+      }
+    } else if (m.type === "war-attack") {
+      warState.boss.hp = m.bossHp;
+      warState.boss.maxHp = m.bossMaxHp;
+      updateBossHUD();
+      if (!m.silent) triggerEffect(m.action, m.weapon, m.spawnCount, m.durationSec, m.damage, m.username, m.icon, m.label);
+    } else if (m.type === "war-blocked") {
+      const bPos = getBossScreenPos();
+      spawnDamageText(bPos.x, bPos.y - 35, "🛡️ BLOCKED!", "#47d7ff", true);
+    } else if (m.type === "war-boss-support") {
+      warState.boss.hp = m.bossHp;
+      warState.boss.maxHp = m.bossMaxHp;
+      if (m.action === "INVULNERABLE") warState.boss.invulnerableUntil = m.until;
+      if (m.action === "ATK_SPEED") warState.boss.frenzyUntil = m.until;
+      updateBossHUD();
+      const bPos = getBossScreenPos();
+      AudioSys.bossSkill();
+      if (m.action === "HEAL") {
+        bossHealFlash = 14;
+        spawnDamageText(bPos.x, bPos.y - 40, `+${fmt(m.amount)} HEAL!`, "#38d97c", true);
+        spawnRing(bPos.x, bPos.y, "#38d97c", 110);
+      } else if (m.action === "INVULNERABLE") {
+        spawnDamageText(bPos.x, bPos.y - 40, "🛡️ BOSS KEBAL!", "#47d7ff", true);
+        spawnRing(bPos.x, bPos.y, "#47d7ff", 120);
+      } else if (m.action === "ATK_SPEED") {
+        spawnDamageText(bPos.x, bPos.y - 40, "⚡ ATK SPEED x2.5!", "#ff5263", true);
+        spawnRing(bPos.x, bPos.y, "#ff5263", 120);
+      } else if (m.action === "BOSS_SMITE") {
+        squad.forEach(s => { s.hp = Math.max(10, s.hp - Math.round((m.amount || 60) * 0.5)); s.hitFlash = 10; });
+        shake = 10;
+        spawnDamageText(W * 0.3, H * 0.65, "💥 BOSS SMITE!", "#ff5263", true);
+      }
+      if (m.icon) showBanner("SUPPORT MONSTER!", m.label || m.action, m.icon);
+      addFeed(`👹 ${m.label || m.action}`);
+    } else if (m.type === "war-boss-defeated") {
+      const prevLv = lastSeenLevel;
+      warState.boss = m.nextBoss;
+      lastSeenLevel = m.nextBoss.level;
+      warState.bossesDefeated = m.bossesDefeated;
+      // Upgrade surviving stickmen HP to match new level!
+      const newMax = getScaledStickHp();
+      squad.forEach(s => { s.maxHp = Math.max(s.maxHp, newMax); s.hp = s.maxHp; });
+      updateBossHUD();
+      updateStatsHUD();
+      AudioSys.victory();
+      triggerLevelUpFX(m.nextBoss.level, prevLv);
+      showBanner(`BOSS LV ${m.defeated.level} KALAH!`, `Next: LV ${m.nextBoss.level} ${m.nextBoss.name}`, "trophy.webp");
+      addFeed(`🏆 ${m.killer} mengalahkan ${m.defeated.name}!`);
+    } else if (m.type === "war-boss-update") {
+      const prevLv = lastSeenLevel;
+      warState.boss = m.boss;
+      if (m.boss.level !== prevLv) {
+        lastSeenLevel = m.boss.level;
+        triggerLevelUpFX(m.boss.level, prevLv);
+      }
+      updateBossHUD();
+    } else if (m.type === "war-milestone") {
+      AudioSys.milestone();
+      showBanner(`${m.label} #${m.cycle || 1}!`, `Dipicu oleh @${m.username}`, "star.webp");
+      triggerEffect(m.action, m.weapon, m.spawnCount, m.durationSec, m.bonusDamage, m.username, null, m.label);
+    } else if (m.type === "war-stats") {
+      Object.assign(warState, m);
+      updateStatsHUD();
+    } else if (m.type === "war-config") {
+      warConfig = m.config;
+      populateConfigUI();
+      updateRunningText();
+    } else if (m.type === "note") {
+      applyNote(m.note);
+    } else if (m.type === "chat") {
+      addFeed(`💬 ${m.chat.username}: ${m.chat.message}`);
+    }
+  };
+}
+connectWS();
+
+async function post(url, body = {}) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+// ================= VIEW SWITCHING & FULLSCREEN =================
+$("enterArenaBtn").onclick = async () => {
+  AudioSys.unlock();
+  $("dashboardView").classList.add("hidden");
+  resizeCanvas();
+  try { await document.documentElement.requestFullscreen(); } catch {}
+};
+$("dashBackBtn").onclick = async () => {
+  $("dashboardView").classList.remove("hidden");
+  refreshTikTokStatus();
+  if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch {} }
+};
+$("fsBtn").onclick = async () => {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    else await document.exitFullscreen();
+  } catch { document.body.classList.toggle("is-fs"); }
+};
+document.addEventListener("fullscreenchange", () => document.body.classList.toggle("is-fs", !!document.fullscreenElement));
+
+document.querySelectorAll(".dtab").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".dtab").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".dpanel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    $("dpanel-" + btn.dataset.tab).classList.add("active");
+  };
+});
+
+async function refreshTikTokStatus() {
+  try {
+    const s = await fetch("/api/tiktok/status").then(r => r.json());
+    $("tkStatus").textContent = `STATUS: ${s.status}${s.username ? " (" + s.username + ")" : ""}`;
+  } catch {}
+}
+refreshTikTokStatus();
+$("tkStart").onclick = async () => { await post("/api/tiktok/start"); refreshTikTokStatus(); };
+$("tkStop").onclick = async () => { await post("/api/tiktok/stop"); refreshTikTokStatus(); };
+
+$("btnJump").onclick = () => post("/api/war/boss/level", { level: Number($("jumpLevel").value || 1) });
+$("btnPrevLv").onclick = () => post("/api/war/boss/level", { level: Math.max(1, warState.boss.level - 1) });
+$("btnNextLv").onclick = () => post("/api/war/boss/level", { level: Math.min(100, warState.boss.level + 1) });
+$("btnResetWar").onclick = () => post("/api/war/reset");
+
+$("simLike").onclick = () => post("/api/test/like", { count: 25 });
+$("simFollow").onclick = () => post("/api/test/follow", { username: "follower_" + Math.floor(Math.random()*99) });
+$("simShare").onclick = () => post("/api/test/share", { username: "sharer_" + Math.floor(Math.random()*99) });
+$("simChat").onclick = () => post("/api/test");
+$("simRose").onclick = () => post("/api/test/gift", { name: "Rose", diamonds: 1, count: 1 });
+$("simDoughnut").onclick = () => post("/api/test/gift", { name: "Doughnut", diamonds: 30, count: 1 });
+$("simCorgi").onclick = () => post("/api/test/gift", { name: "Corgi", diamonds: 299, count: 1 });
+$("simGalaxy").onclick = () => post("/api/test/gift", { name: "Galaxy", diamonds: 1000, count: 1 });
+
+function selectGiftFromGrid(ic) {
+  selectedGiftIcon = ic;
+  const gName = niceGiftName(ic);
+  const slug = gName.toLowerCase();
+  $("selectedGiftTitle").textContent = gName;
+  $("grMatchType").value = "name";
+  $("grMatchValue").value = slug;
+  const existing = (warConfig.giftRules || []).find(r => r.matchType === "name" && r.matchValue.toLowerCase() === slug);
+  if (existing) {
+    $("grSide").value = existing.side || "PLAYER";
+    syncActionOptions($("grSide").value, existing.action);
+    $("grWeapon").value = existing.weapon || "smg";
+    $("grDamage").value = existing.damage || 500;
+    $("grSpawn").value = existing.spawnCount || 2;
+    $("grLabel").value = existing.label || gName;
+  } else {
+    $("grSide").value = "PLAYER";
+    syncActionOptions("PLAYER", "SPAWN_SOLDIER");
+    $("grLabel").value = gName + " Power";
+  }
+  $("giftIconGrid").querySelectorAll(".icon-pick").forEach(x => {
+    x.classList.toggle("sel", x.dataset.icon === ic);
+  });
+}
+
+fetch("/api/war/gifts-catalog").then(r => r.json()).then(d => {
+  giftIcons = d.icons || [];
+  const grid = $("giftIconGrid");
+  grid.innerHTML = "";
+  giftIcons.forEach(ic => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.icon = ic;
+    b.className = "icon-pick" + (ic === selectedGiftIcon ? " sel" : "");
+    b.innerHTML = `<img src="/assets/gifts/${ic}" alt="${ic}"><span>${niceGiftName(ic)}</span>`;
+    b.onclick = () => selectGiftFromGrid(ic);
+    grid.appendChild(b);
+  });
+}).catch(() => {});
+
+function populateConfigUI() {
+  $("cfgAutoBattle").value = String(warConfig.autoBattle !== false);
+  $("cfgRunningText").value = String(warConfig.showRunningText !== false);
+  $("cfgStickHp").value = warConfig.stickmanBaseHp || 120;
+  $("cfgBossAtkSec").value = warConfig.bossAttackSec || 4.5;
+  $("cfgMaxSquad").value = warConfig.squad?.maxActive || 99999;
+
+  const bs = warConfig.bossSkills || {};
+  $("bsEnabled").value = String(bs.enabled !== false);
+  $("bsInterval").value = bs.intervalSec || 20;
+  $("bsDuration").value = bs.durationSec || 6;
+  $("bsHealPct").value = bs.healPercent || 8;
+  const sk = bs.skills || ["HEAL", "ATK_SPEED", "INVULNERABLE"];
+  $("bsHeal").checked = sk.includes("HEAL");
+  $("bsAtkSpeed").checked = sk.includes("ATK_SPEED");
+  $("bsInvuln").checked = sk.includes("INVULNERABLE");
+
+  const mc = warConfig.milestones || {};
+  if (mc.like) {
+    $("msLikeTarget").value = mc.like.target;
+    $("msLikeDmg").value = mc.like.damagePerEvent;
+    $("msLikeBonus").value = mc.like.bonusDamage;
+    $("msLikeAction").value = mc.like.action;
+    $("msLikeWeapon").value = mc.like.weapon;
+    $("msLikeSpawn").value = mc.like.spawnCount || 1;
+  }
+  if (mc.follow) {
+    $("msFollowTarget").value = mc.follow.target;
+    $("msFollowDmg").value = mc.follow.damagePerEvent;
+    $("msFollowBonus").value = mc.follow.bonusDamage;
+    $("msFollowAction").value = mc.follow.action;
+    $("msFollowWeapon").value = mc.follow.weapon;
+    $("msFollowSpawn").value = mc.follow.spawnCount || 2;
+  }
+  if (mc.share) {
+    $("msShareTarget").value = mc.share.target;
+    $("msShareDmg").value = mc.share.damagePerEvent;
+    $("msShareBonus").value = mc.share.bonusDamage;
+    $("msShareAction").value = mc.share.action;
+    $("msShareWeapon").value = mc.share.weapon;
+    $("msShareSpawn").value = mc.share.spawnCount || 1;
+  }
+
+  const list = $("rulesList");
+  list.innerHTML = "";
+  (warConfig.giftRules || []).forEach((r, idx) => {
+    const row = document.createElement("div");
+    const isEnabled = r.enabled !== false;
+    row.className = "rule-item";
+    if (!isEnabled) row.style.opacity = "0.52";
+    const side = r.side === "MONSTER" ? "MONSTER" : "PLAYER";
+    row.innerHTML = `
+      <div class="rule-left">
+        <img src="/assets/gifts/${r.icon || "rose.webp"}" alt="">
+        <div>
+          <div class="rule-title">${r.label || r.matchValue}<span class="side-tag side-${side}">${side}</span></div>
+          <div class="rule-sub">${r.matchType === "minCoins" ? "Min " + r.matchValue + " koin" : "Gift: " + niceGiftName(r.matchValue)} · ${r.action} · ${fmt(r.damage)}</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:5px;flex-shrink:0">
+        <button class="btn ${isEnabled ? "primary" : ""}" data-act="toggle" style="padding:4px 8px;font-size:11px">${isEnabled ? "AKTIF" : "MATI"}</button>
+        <button class="btn danger" data-act="del" style="padding:4px 8px;font-size:11px">Hapus</button>
+      </div>
+    `;
+    row.onclick = e => {
+      if (e.target.tagName === "BUTTON") return;
+      if (r.icon) selectGiftFromGrid(r.icon);
+      $("grMatchType").value = r.matchType;
+      $("grMatchValue").value = r.matchValue;
+      $("grSide").value = side;
+      syncActionOptions(side, r.action);
+      $("grWeapon").value = r.weapon || "smg";
+      $("grDamage").value = r.damage ?? 500;
+      $("grSpawn").value = r.spawnCount || 2;
+      $("grLabel").value = r.label || "";
+    };
+    row.querySelector('[data-act="toggle"]').onclick = async () => {
+      warConfig.giftRules[idx].enabled = !isEnabled;
+      await post("/api/war/config", warConfig);
+    };
+    row.querySelector('[data-act="del"]').onclick = async () => {
+      warConfig.giftRules.splice(idx, 1);
+      await post("/api/war/config", warConfig);
+    };
+    list.appendChild(row);
+  });
+}
+
+$("btnSaveCombat").onclick = async () => {
+  warConfig.autoBattle = $("cfgAutoBattle").value === "true";
+  warConfig.showRunningText = $("cfgRunningText").value === "true";
+  warConfig.stickmanBaseHp = Number($("cfgStickHp").value || 120);
+  warConfig.bossAttackSec = Number($("cfgBossAtkSec").value || 4.5);
+  warConfig.squad.maxActive = Math.min(99999, Number($("cfgMaxSquad").value || 99999));
+
+  const skills = [];
+  if ($("bsHeal").checked) skills.push("HEAL");
+  if ($("bsAtkSpeed").checked) skills.push("ATK_SPEED");
+  if ($("bsInvuln").checked) skills.push("INVULNERABLE");
+  warConfig.bossSkills = {
+    enabled: $("bsEnabled").value === "true",
+    intervalSec: Number($("bsInterval").value || 20),
+    durationSec: Number($("bsDuration").value || 6),
+    healPercent: Number($("bsHealPct").value || 8),
+    skills: skills.length ? skills : ["HEAL"]
+  };
+  await post("/api/war/config", warConfig);
+  alert("Pengaturan Combat & Skill Boss disimpan!");
+};
+
+$("btnAddRule").onclick = async () => {
+  const val = $("grMatchValue").value.trim();
+  if (!val) return alert("Pilih gift di atas dulu!");
+  const mType = $("grMatchType").value;
+  const side = $("grSide").value;
+  const newRule = {
+    id: "rule-" + Date.now(),
+    matchType: mType,
+    matchValue: val,
+    icon: selectedGiftIcon,
+    enabled: true,
+    side,
+    action: $("grAction").value,
+    weapon: $("grWeapon").value,
+    damage: Number($("grDamage").value || 500),
+    spawnCount: Number($("grSpawn").value || 2),
+    durationSec: Number($("grSpawn").value || 10),
+    label: $("grLabel").value.trim() || `${niceGiftName(val)}`
+  };
+  const idx = warConfig.giftRules.findIndex(r => r.matchType === mType && r.matchValue.toLowerCase() === val.toLowerCase());
+  if (idx >= 0) warConfig.giftRules[idx] = newRule;
+  else warConfig.giftRules.unshift(newRule);
+  await post("/api/war/config", warConfig);
+  alert("Rule Gift disimpan!");
+};
+
+$("btnSaveMilestones").onclick = async () => {
+  warConfig.milestones.like.target = Number($("msLikeTarget").value || 100);
+  warConfig.milestones.like.damagePerEvent = Number($("msLikeDmg").value || 8);
+  warConfig.milestones.like.bonusDamage = Number($("msLikeBonus").value || 1200);
+  warConfig.milestones.like.action = $("msLikeAction").value;
+  warConfig.milestones.like.weapon = $("msLikeWeapon").value;
+  warConfig.milestones.like.spawnCount = Number($("msLikeSpawn").value || 2);
+
+  warConfig.milestones.follow.target = Number($("msFollowTarget").value || 1);
+  warConfig.milestones.follow.damagePerEvent = Number($("msFollowDmg").value || 250);
+  warConfig.milestones.follow.bonusDamage = Number($("msFollowBonus").value || 900);
+  warConfig.milestones.follow.action = $("msFollowAction").value;
+  warConfig.milestones.follow.weapon = $("msFollowWeapon").value;
+  warConfig.milestones.follow.spawnCount = Number($("msFollowSpawn").value || 2);
+
+  warConfig.milestones.share.target = Number($("msShareTarget").value || 1);
+  warConfig.milestones.share.damagePerEvent = Number($("msShareDmg").value || 350);
+  warConfig.milestones.share.bonusDamage = Number($("msShareBonus").value || 1500);
+  warConfig.milestones.share.action = $("msShareAction").value;
+  warConfig.milestones.share.weapon = $("msShareWeapon").value;
+  warConfig.milestones.share.spawnCount = Number($("msShareSpawn").value || 2);
+
+  await post("/api/war/config", warConfig);
+  alert("Milestone berulang berhasil disimpan!");
+};
+
+$("btnSaveNote").onclick = () => post("/api/note", { text: $("noteInput").value, visible: $("noteVisible").checked });
+
+const privHistory = [];
+$("privSend").onclick = async () => {
+  const msg = $("privInput").value.trim();
+  if (!msg) return;
+  $("privInput").value = "";
+  const log = $("privLog");
+  log.innerHTML += `<div><b>ZULKY:</b> ${msg}</div>`;
+  try {
+    const res = await post("/api/private-chat", { message: msg, history: privHistory });
+    log.innerHTML += `<div style="color:#88e5a7"><b>AI:</b> ${res.reply}</div>`;
+    privHistory.push({ role: "user", text: msg }, { role: "model", text: res.reply });
+    if (privHistory.length > 12) privHistory.splice(0, 2);
+  } catch (err) {
+    log.innerHTML += `<div style="color:#ff6b6b">Error: ${err.message}</div>`;
+  }
+  log.scrollTop = log.scrollHeight;
+};
+</script>
+</body>
+</html>
