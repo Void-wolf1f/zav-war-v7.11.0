@@ -8,6 +8,7 @@ let activeUsername = null;
 let status = "DISCONNECTED";
 let monitor = null;
 let scanning = false;
+let lifecycle = 0;
 const seenComments = new Set();
 const seenGifts = new Set();
 const seenFollows = new Set();
@@ -113,7 +114,7 @@ async function connectAccount(username, conn, WebcastEvent, ControlEvent) {
 
   conn.on(WebcastEvent.FOLLOW || "follow", event => {
     const uname = event?.user?.displayId || event?.user?.uniqueId || event?.user?.nickname || "viewer";
-    const key = event?.event?.msgId || event?.common?.msgId || `follow:${uname.toLowerCase()}`;
+    const key = event?.event?.msgId || event?.common?.msgId || `follow:${uname.toLowerCase()}:${Math.floor(Date.now() / 5000)}`;
     if (remember(seenFollows, key)) return;
     emitViewer(event?.user);
     console.log(`[TIKTOK FOLLOW] ${uname}`);
@@ -138,7 +139,7 @@ async function connectAccount(username, conn, WebcastEvent, ControlEvent) {
 
 async function scanAccounts() {
   if (scanning || !monitor || connection) return;
-  scanning = true;
+  const scanToken = lifecycle; scanning = true;
   status = "CHECKING";
 
   try {
@@ -150,12 +151,13 @@ async function scanAccounts() {
         console.log("[AUTO SCAN] Checking:", username);
         const conn = new TikTokLiveConnection(username, {});
         const live = await conn.fetchIsLive();
-        if (!monitor) break;
+        if (!monitor || scanToken !== lifecycle) { try { await conn.disconnect(); } catch {} break; }
         if (!live) {
           console.log("[AUTO SCAN] Offline:", username);
           continue;
         }
         console.log("[AUTO SCAN] LIVE FOUND:", username);
+        if (!monitor || scanToken !== lifecycle) { try { await conn.disconnect(); } catch {} break; }
         await connectAccount(username, conn, WebcastEvent, ControlEvent);
         break;
       } catch (error) {
@@ -176,13 +178,14 @@ async function start() {
   if (monitor) {
     return { success: true, status, username: activeUsername, monitoring: true, accounts: ACCOUNTS };
   }
-  monitor = true;
+  lifecycle++; monitor = true;
   await scanAccounts();
   monitor = setInterval(scanAccounts, 30000);
   return { success: true, status, username: activeUsername, monitoring: true, accounts: ACCOUNTS };
 }
 
 async function stop() {
+  lifecycle++;
   if (monitor && monitor !== true) clearInterval(monitor);
   monitor = null;
   const oldConnection = connection;
