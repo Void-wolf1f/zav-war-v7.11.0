@@ -3,7 +3,6 @@ const fs = require("fs");
 const path = require("path");
 const { WebSocketServer } = require("ws");
 const tiktok = require("./tiktok");
-const gemini = require("./gemini");
 
 const PORT = Number(process.env.ZAV_PORT || 8787);
 const NOTE_FILE = path.join(__dirname, "live-note.json");
@@ -296,7 +295,6 @@ const state = {
   milestoneProgress: { like: 0, follow: 0, share: 0 },
   milestoneCycles: { like: 0, follow: 0, share: 0 },
   chats: [],
-  privateChats: [],
   gifts: [],
   recentViewers: [],
   note: readNote()
@@ -579,8 +577,8 @@ function matchGiftRule(name, totalCoins) {
 }
 
 function handleGift(gift = {}) {
-  const count = Math.max(1, Number(gift.count) || 1);
-  const diamonds = Math.max(0, Number(gift.diamonds) || 0);
+  const count = Math.max(1, Math.min(100000, Math.floor(Number(gift.count) || 1)));
+  const diamonds = Math.max(0, Math.min(10000000, Number(gift.diamonds) || 0));
   const totalCoins = Math.max(1, diamonds) * count;
   const username = String(gift.username || "viewer").slice(0, 40);
   const name = String(gift.name || "TikTok Gift").slice(0, 100);
@@ -686,7 +684,7 @@ const server = http.createServer(async (req, res) => {
   if (route === "/health" && req.method === "GET") {
     return sendJson(res, 200, {
       status: "running",
-      version: "7.11.0",
+      version: "7.12.0",
       mode: "war",
       bossLevel: state.boss.level,
       bossHp: state.boss.hp,
@@ -704,7 +702,10 @@ const server = http.createServer(async (req, res) => {
   if (route === "/api/war/config" && req.method === "POST") {
     try {
       const input = await readBody(req, 128000);
-      fs.writeFileSync(CONFIG_FILE, JSON.stringify(input, null, 2), "utf8");
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Config harus berupa object JSON.");
+      const tempFile = `${CONFIG_FILE}.tmp`;
+      fs.writeFileSync(tempFile, JSON.stringify(input, null, 2), "utf8");
+      fs.renameSync(tempFile, CONFIG_FILE);
       warConfig = readConfig();
       broadcast({ type: "war-config", config: warConfig });
       return sendJson(res, 200, { success: true, config: warConfig });
@@ -809,21 +810,6 @@ const server = http.createServer(async (req, res) => {
     } catch (error) { return sendJson(res, 400, { success: false, error: error.message }); }
   }
 
-  if (route === "/api/private-chat" && req.method === "POST") {
-    try {
-      const input = await readBody(req, 3000);
-      const message = String(input.message || "").trim().slice(0, 1000);
-      if (!message) return sendJson(res, 400, { success: false, error: "Message required" });
-      const userEntry = { role: "USER", text: message, time: Date.now() };
-      state.privateChats.push(userEntry);
-      const reply = await gemini.generatePrivateReply({ message, history: input.history || [] });
-      const aiEntry = { role: "AI", text: reply, time: Date.now() };
-      state.privateChats.push(aiEntry);
-      if (state.privateChats.length > 60) state.privateChats.splice(0, state.privateChats.length - 60);
-      return sendJson(res, 200, { success: true, user: userEntry, reply });
-    } catch (error) { return sendJson(res, 502, { success: false, error: error.message }); }
-  }
-
   if (route.startsWith("/assets/")) {
     const rel = path.normalize(route.replace(/^\/assets\//, "")).replace(/^(\.\.(\/|\\|$))+/, "");
     const target = path.join(ASSETS_DIR, rel);
@@ -879,7 +865,7 @@ wss.on("connection", ws => {
   ws.on("close", () => clients.delete(ws));
 });
 
-server.listen(PORT, "0.0.0.0", () => {
+server.listen(PORT, "127.0.0.1", () => {
   console.log(`ZAV WAR V7.11.0 running at http://127.0.0.1:${PORT}`);
-  console.log("Max 99999 Stickmen, 1-2h Balance, All 38 Gifts, Top Running Text & 20% BGM ready.");
+  console.log("Local-only mode · TikTok events · visual FX · procedural SFX ready.");
 });
