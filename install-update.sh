@@ -29,7 +29,7 @@ if command -v curl >/dev/null 2>&1; then
   (cd "$DST" && nohup node server.js > server.log 2>&1 &)
   OK=0
   for n in $(seq 1 15); do
-    if curl -fsS http://127.0.0.1:8787/health 2>/dev/null | grep -q '"version":"7.11.0"'; then OK=1; break; fi
+    if curl -fsS http://127.0.0.1:8787/health 2>/dev/null | grep -q '"version":"7.12.0"'; then OK=1; break; fi
     sleep 1
   done
   if [ "$OK" -ne 1 ]; then echo "[ERROR] V7.11.0 gagal start."; tail -n 50 "$DST/server.log" 2>/dev/null || true; rollback; exit 1; fi
