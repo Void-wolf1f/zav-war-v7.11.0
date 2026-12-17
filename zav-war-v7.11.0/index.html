@@ -758,6 +758,7 @@ const dyingSoldiers = [];
 const slashArcs = [];
 let laserFlash = 0;
 let nukeFlash = 0;
+let impactFlash = 0;
 let bossHealFlash = 0;
 let shake = 0;
 let feverUntil = 0;
@@ -1585,10 +1586,15 @@ function loop(ts) {
     const my = bPos.y * m.prog;
     if (fxSprites.meteor?.complete) { ctx.save(); ctx.translate(mx, my); ctx.rotate(Math.PI * 0.72); ctx.drawImage(fxSprites.meteor, -22, -58, 44, 116); ctx.restore(); } else { ctx.fillStyle = m.big ? "#ff5400" : "#ffbe0b"; ctx.beginPath(); ctx.arc(mx, my, m.big ? 16 : 10, 0, Math.PI * 2); ctx.fill(); }
     if (m.prog >= 1) {
-      if (fxSprites.impact?.complete) ctx.drawImage(fxSprites.impact, bPos.x - 90, bPos.y - 90, 180, 180);
+      impactFlash = Math.max(impactFlash, m.big ? 18 : 12);
       spawnParticles(bPos.x, bPos.y, "#ff5400", 8); AudioSys.impact(m.big);
       meteors.splice(i, 1);
     }
+  }
+
+  if (impactFlash > 0) {
+    impactFlash--;
+    if (fxSprites.impact?.complete) { ctx.save(); ctx.globalAlpha = impactFlash / 18; const size = 150 + (18 - impactFlash) * 8; ctx.drawImage(fxSprites.impact, bPos.x - size / 2, bPos.y - size / 2, size, size); ctx.restore(); }
   }
 
   if (laserFlash > 0) {
