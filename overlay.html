@@ -1,18 +1,18 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAV WAR V7.0 Overlay</title>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ZAV WAR V7.12 Overlay</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:transparent;color:#effcff;font-family:Arial,sans-serif;overflow:hidden}
 #wrap{position:absolute;inset:0;padding:18px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
-#bossBar{max-width:480px;background:#0d1612e0;border:1px solid #2b4738;border-radius:10px;padding:8px 12px}
+#bossBar{max-width:480px;box-shadow:0 8px 28px #0008,inset 0 1px #ffffff18;backdrop-filter:blur(8px);background:#0d1612e0;border:1px solid #2b4738;border-radius:10px;padding:8px 12px}
 .b-top{display:flex;justify-content:space-between;font-size:13px;font-weight:bold;margin-bottom:5px}
-.hp-bg{height:12px;background:#1e0f13;border-radius:6px;overflow:hidden}.hp-in{height:100%;width:100%;background:linear-gradient(90deg,#e63946,#ff6b6b);transition:width .15s}
+.hp-bg{height:12px;background:#1e0f13;border-radius:6px;overflow:hidden}.hp-in{height:100%;width:100%;background:linear-gradient(90deg,#e63946,#ff6b6b);box-shadow:0 0 12px #ff5263;transition:width .15s}
 #note{max-width:min(680px,80vw);align-self:flex-start;padding:10px 15px;background:#101912e0;border:1px solid #6ab04c;border-left:4px solid #6ab04c;border-radius:10px;font-size:15px}
 #note.hidden{display:none}
 #bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
 #comments{display:flex;flex-direction:column;gap:6px;max-width:400px}
 .chat{padding:7px 11px;background:#0e1712d8;border:1px solid #355442;border-radius:8px}.user{font-size:11px;color:#93e06c;font-weight:bold}.msg{font-size:13px}
 #gift{align-self:flex-end;padding:11px 15px;border:1px solid #d49b54;border-radius:11px;background:#21150be8;color:#ffe4be;opacity:0;transition:.2s;display:flex;align-items:center;gap:10px}
-#gift.gift-show{opacity:1}
+#gift.gift-show{opacity:1;animation:giftPop .35s cubic-bezier(.2,1.5,.4,1)}@keyframes giftPop{from{transform:translateY(18px) scale(.86)}to{transform:translateY(0) scale(1)}}
 #gift img{width:34px;height:34px;object-fit:contain}
 .gift-title{font-weight:bold;font-size:14px}.gift-sub{font-size:12px;margin-top:2px}
 </style></head>
@@ -30,6 +30,6 @@ function setNote(n){note.textContent=n.text||"";note.classList.toggle("hidden",n
 function addChat(c){const row=document.createElement("div");row.className="chat";row.innerHTML=`<div class="user">@${c.username||"viewer"}</div><div class="msg"></div>`;row.querySelector(".msg").textContent=c.message||"";comments.append(row);while(comments.children.length>4)comments.firstElementChild.remove();setTimeout(()=>row.remove(),30000);}
 let giftTimer;
 function addGift(g){document.getElementById("giftImg").src=`/assets/gifts/${g.icon||"rose.webp"}`;document.getElementById("giftTitle").textContent="@"+(g.username||"VIEWER");document.getElementById("giftSub").textContent=(g.name||"Gift")+" ×"+(g.count||1);gift.classList.add("gift-show");clearTimeout(giftTimer);giftTimer=setTimeout(()=>gift.classList.remove("gift-show"),4500);}
-const ws=new WebSocket(`${location.protocol==="https:"?"wss:":"ws:"}//${location.host}`);
-ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="war-init"){setBoss(m.state?.boss);if(m.state?.note)setNote(m.state.note);}else if(m.type==="war-attack"){document.getElementById("bHp").textContent=`${m.bossHp}/${m.bossMaxHp}`;document.getElementById("bFill").style.width=Math.max(0,Math.min(100,(m.bossHp/Math.max(1,m.bossMaxHp))*100))+"%";}else if(m.type==="war-boss-defeated"){setBoss(m.nextBoss);}else if(m.type==="war-boss-update"){setBoss(m.boss);}else if(m.type==="note"){setNote(m.note||{});}else if(m.type==="chat"){addChat(m.chat||{});}else if(m.type==="gift"){addGift(m.gift||{});}};
+let ws;function connect(){ws=new WebSocket(`${location.protocol==="https:"?"wss:":"ws:"}//${location.host}`);ws.onclose=()=>setTimeout(connect,1500);
+ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}if(m.type==="war-init"){setBoss(m.state?.boss);if(m.state?.note)setNote(m.state.note);}else if(m.type==="war-attack"){document.getElementById("bHp").textContent=`${m.bossHp}/${m.bossMaxHp}`;document.getElementById("bFill").style.width=Math.max(0,Math.min(100,(m.bossHp/Math.max(1,m.bossMaxHp))*100))+"%";}else if(m.type==="war-boss-defeated"){setBoss(m.nextBoss);}else if(m.type==="war-boss-update"){setBoss(m.boss);}else if(m.type==="note"){setNote(m.note||{});}else if(m.type==="chat"){addChat(m.chat||{});}else if(m.type==="gift"){addGift(m.gift||{});}};}connect();
 </script></body></html>
